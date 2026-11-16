@@ -225,6 +225,12 @@ class BackupStatus:
     never: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
+        # The panel shows destination and size beside the date, so they have to be
+        # in the payload. They live on the newest ledger entry (`path`, `bytes`) but
+        # were never surfaced here, which meant the panel could say WHEN but not
+        # WHERE TO or HOW BIG — the two facts that tell a principal whether the
+        # archive is on the drive he thinks it is.
+        latest = self.entries[0].to_dict() if self.entries else None
         return {
             "readable": self.readable,
             "error": self.error,
@@ -237,6 +243,11 @@ class BackupStatus:
             "schedule": self.schedule.to_dict(),
             "schedule_label": self.schedule.label(),
             "count": len(self.entries),
+            # The newest entry, in full: path, bytes, records, kind, encrypted.
+            # `None` when nothing has ever been recorded — never a zeroed stand-in.
+            "last": latest,
+            "destination": latest["path"] if latest else None,
+            "bytes": latest["bytes"] if latest else None,
         }
 
 
@@ -283,7 +294,14 @@ def status(now: Optional[float] = None, centurion_home: Optional[Path] = None) -
     # pressed the button" — otherwise a Tuesday backup moves the practice's whole
     # routine and the calendar entry stops matching what the panel says.
     st.next_due_at = _next_occurrence(st.schedule, datetime.fromtimestamp(latest.at)).timestamp()
-    st.overdue = st.age_days > OVERDUE_AFTER_DAYS or not latest.verified
+    # ⚠️ An EMPTY archive is not a backup, however confidently the ledger marked it
+    # verified (16 Nov 2026). A run that produced 0 bytes means the source tree was
+    # missing, the drive was ejected mid-write, or the writer failed open — and a
+    # panel that answers "OK, verified yesterday" is worse than no panel at all. This
+    # machine's coverage is the size of its smallest real archive, not the presence of
+    # a filename.
+    empty = latest.bytes <= 0
+    st.overdue = st.age_days > OVERDUE_AFTER_DAYS or not latest.verified or empty
     return st
 
 
@@ -354,6 +372,20 @@ def reminder_ics(
     return "\r\n".join(lines) + "\r\n"
 
 
+def _human_bytes(n: int) -> str:
+    """Bytes as a person reads them. Zero is stated, never rounded away."""
+    try:
+        n = int(n or 0)
+    except (TypeError, ValueError):
+        return "size unknown"
+    if n <= 0:
+        return "0 B — archive is empty"
+    for unit, div in (("GB", 1024 ** 3), ("MB", 1024 ** 2), ("KB", 1024)):
+        if n >= div:
+            return f"{n / div:.1f} {unit}"
+    return f"{n} B"
+
+
 def human_status(now: Optional[float] = None, centurion_home: Optional[Path] = None) -> List[str]:
     """Lines for the CLI. Deliberately states the difference between never and
     unreadable, and never prints a reassuring zero it cannot substantiate."""
@@ -369,7 +401,11 @@ def human_status(now: Optional[float] = None, centurion_home: Optional[Path] = N
         age = f"{st.age_days:.1f} days ago" if st.age_days is not None else "unknown age"
         proof = "verified" if st.last_verified else "NOT verified"
         out.append(f"Last backup:   {when} ({age}) — {proof}")
-        out.append(f"Archive:       {st.entries[0].path}")
+        # Size and destination together are what tell a principal the archive is on
+        # the drive he thinks it is, and that it is not a 0-byte shell. A path alone
+        # has fooled people before: the drive was mounted, the folder was empty.
+        e = st.entries[0]
+        out.append(f"Archive:       {e.path} ({_human_bytes(e.bytes)})")
     if st.next_due_at:
         nxt = datetime.fromtimestamp(st.next_due_at).strftime("%A %d %B, %H:%M")
         # A slot in the past is not "next due" — it is the day cover ran out, and
@@ -382,7 +418,12 @@ def human_status(now: Optional[float] = None, centurion_home: Optional[Path] = N
             out.append(f"Next due:      {nxt}")
     out.append(f"Schedule:      {st.schedule.label()}" + (f" → {st.schedule.drive}" if st.schedule.drive else ""))
     if st.overdue:
-        why = "no verified backup on record" if (st.never or not st.readable) else f"{st.age_days:.0f} days since the last one"
+        if st.never or not st.readable:
+            why = "no verified backup on record"
+        elif st.entries and st.entries[0].bytes <= 0:
+            why = "the last archive is empty — that is not a backup"
+        else:
+            why = f"{st.age_days:.0f} days since the last one"
         out.append(f"STATE:         OVERDUE — {why}")
     else:
         out.append("STATE:         OK")
