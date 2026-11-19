@@ -66,6 +66,12 @@ _CATALOG: tuple[RemoteConnector, ...] = (
         best_for="Deep analysis and long documents",
         signup_url="https://platform.openai.com/api-keys",
     ),
+    # Anthropic base_url is deliberately BARE — no /v1. The anthropic SDK joins
+    # whatever base it is given with "/v1/messages" (anthropic/resources/
+    # messages/messages.py), so a /v1 here becomes /v1/v1/messages and every
+    # call 404s. OpenAI's connector needs the /v1 because the OpenAI SDK does
+    # not add one — the two are different on purpose. Probes must use
+    # provider_control._anthropic_messages_url(), never "{base}/messages".
     RemoteConnector(
         id="anthropic-sonnet-5",
         display_name="Claude Sonnet 4.6",

@@ -52,6 +52,66 @@ def test_classify_llm_error_model_invalid():
     assert code == pc.LLM_MODEL_INVALID
 
 
+def test_classify_llm_error_model_was_not_found():
+    """Anthropic's own wording — "was not found" must not fall through to the
+    generic catch-all. Regression: an Anthropic switch failed with the
+    catch-all message while the model slug and the key were both fine."""
+    code, message = pc.classify_llm_error(
+        RuntimeError("This model was not found for the selected thinking service.")
+    )
+    assert code == pc.LLM_MODEL_INVALID
+    assert "not available" in message
+
+
+@pytest.mark.parametrize(
+    "base_url,expected",
+    [
+        ("https://api.anthropic.com", "https://api.anthropic.com/v1/messages"),
+        ("https://api.anthropic.com/", "https://api.anthropic.com/v1/messages"),
+        ("https://api.anthropic.com/v1", "https://api.anthropic.com/v1/messages"),
+        ("https://proxy.example.com/anthropic", "https://proxy.example.com/anthropic/v1/messages"),
+        ("", "https://api.anthropic.com/v1/messages"),
+    ],
+)
+def test_anthropic_messages_url(base_url, expected):
+    """The probe must hit the endpoint the SDK itself calls.
+
+    ``{base}/messages`` on a bare Anthropic base is a 404 — the exact failure
+    that made a working key look like a missing model.
+    """
+    assert pc._anthropic_messages_url(base_url) == expected
+
+
+def test_anthropic_probe_url_is_versioned(monkeypatch):
+    """probe_provider builds a /v1/messages URL for native Anthropic."""
+    seen = {}
+
+    class _ClientInfo:
+        base_url = "https://api.anthropic.com"
+        api_key = "sk-ant-test"
+
+    class _Resp:
+        status_code = 200
+
+    import httpx
+
+    def _fake_post(url, **_kwargs):
+        seen["url"] = url
+        return _Resp()
+
+    monkeypatch.setattr(
+        "agent.auxiliary_client.resolve_provider_client",
+        lambda *a, **k: (_ClientInfo(), "claude-sonnet-4-6"),
+    )
+    monkeypatch.setattr(httpx, "post", _fake_post)
+
+    ok, _msg, _ms = pc.probe_provider(
+        provider="anthropic", model="claude-sonnet-4-6", api_key="sk-ant-test"
+    )
+    assert ok is True
+    assert seen["url"] == "https://api.anthropic.com/v1/messages"
+
+
 def test_validate_switch_failure(monkeypatch):
     monkeypatch.setattr(
         pc,

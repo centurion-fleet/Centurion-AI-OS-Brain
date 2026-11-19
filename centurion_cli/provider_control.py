@@ -280,7 +280,7 @@ def probe_provider(
             headers["Authorization"] = f"Bearer {key}"
 
         if api_mode == "anthropic_messages" or _looks_anthropic(base_url, provider):
-            url = f"{effective_base}/messages"
+            url = _anthropic_messages_url(effective_base)
             body = {
                 "model": effective_model,
                 "max_tokens": 1,
@@ -335,6 +335,31 @@ def _provider_allows_keyless(provider: str, base_url: str) -> bool:
 def _looks_anthropic(base_url: str, provider: str) -> bool:
     blob = f"{provider} {base_url}".lower()
     return "anthropic" in blob and "openrouter.ai" not in blob
+
+
+def _anthropic_messages_url(base_url: str) -> str:
+    """Build the Messages endpoint the Anthropic SDK itself would call.
+
+    The SDK joins its ``base_url`` with ``/v1/messages`` (see
+    ``anthropic/resources/messages/messages.py``), so the configured base is
+    deliberately bare — ``https://api.anthropic.com``, with no version
+    suffix.  A caller that concatenates ``/messages`` onto that base lands on
+    ``https://api.anthropic.com/messages``, which returns 404.  That 404 then
+    reads, through ``classify_llm_error()``, like a missing model or an
+    unreachable service — the exact shape of failure that made an Anthropic
+    switch look broken while the key and the config were both fine.
+
+    Mirror the SDK instead: append the version path unless the base already
+    carries one, so a base that is *already* versioned cannot become
+    ``/v1/v1/messages`` (also a 404, and a much harder one to spot).
+    """
+    base = (base_url or "").strip().rstrip("/")
+    if not base:
+        base = "https://api.anthropic.com"
+    last_segment = base.rsplit("/", 1)[-1]
+    if len(last_segment) > 1 and last_segment[0] in ("v", "V") and last_segment[1:].isdigit():
+        return f"{base}/messages"
+    return f"{base}/v1/messages"
 
 
 def validate_switch(provider: str, model: str, *, probe: bool = True) -> ValidationResult:
@@ -641,6 +666,9 @@ def classify_llm_error(error: BaseException) -> tuple[str, str]:
         token in lowered
         for token in (
             "model not found",
+            "model was not found",
+            "was not found for the selected",
+            "not_found",
             "invalid model",
             "unknown model",
             "404",
