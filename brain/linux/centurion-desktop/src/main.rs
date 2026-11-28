@@ -36,6 +36,16 @@ mod bridge_client;
 )]
 mod bridge_actions;
 mod brain_update;
+#[cfg(target_os = "linux")]
+#[allow(
+    dead_code,
+    unused_imports,
+    clippy::assigning_clones,
+    clippy::map_unwrap_or,
+    clippy::needless_pass_by_value,
+    clippy::too_many_lines
+)]
+mod chat_page;
 mod discuss;
 #[cfg(target_os = "linux")]
 #[allow(
@@ -1878,6 +1888,8 @@ The Brain here is the product; the phone is the remote.",
         bind_you_link(&help_link, &you_nav, "help");
         let settings_scroll = you_nav;
 
+        let (chat, chat_handle) = build_chat_page();
+
         let stack = gtk::Stack::builder()
             .transition_type(gtk::StackTransitionType::Crossfade)
             .transition_duration(80)
@@ -1885,17 +1897,33 @@ The Brain here is the product; the phone is the remote.",
             .hexpand(true)
             .build();
 
+        chat_handle.set_on_open_focus(Rc::new({
+            let stack = stack.clone();
+            move || {
+                stack.set_visible_child_name("missions");
+            }
+        }));
+
         let attention_sink: Rc<RefCell<Rc<dyn Fn(u32)>>> =
             Rc::new(RefCell::new(Rc::new(|_: u32| {})));
         let collab_attention_sink: Rc<RefCell<Rc<dyn Fn(u32)>>> =
             Rc::new(RefCell::new(Rc::new(|_: u32| {})));
         let (home, home_handle) = {
             let attention_sink_for_hooks = attention_sink.clone();
+            let stack_for_discuss = stack.clone();
+            let chat_for_discuss = chat_handle.clone();
             // Mission Deck (React / WebKit) replaces the legacy GTK Missions surface.
             crate::mission_deck_page::build(crate::home_page::HomeHooks {
-                // Chat was removed from the Brain in v6.0.0. The deck still emits
-                // its "discuss" affordance; it is intentionally inert for now.
-                on_ask_about: Rc::new(|_topic: crate::discuss::DiscussTopic, _kickoff: String| {}),
+                // Chat came back in 7.2.0 (Adrian, 28 Nov 2026): the deck's
+                // "discuss" affordance hands the topic to the Chat tab and
+                // switches to it. Switch FIRST, so the seed never waits on
+                // session I/O with the tab not yet visible.
+                on_ask_about: Rc::new(
+                    move |topic: crate::discuss::DiscussTopic, kickoff: String| {
+                        stack_for_discuss.set_visible_child_name("chat");
+                        chat_for_discuss.seed_discuss_topic(topic, &kickoff);
+                    },
+                ),
                 on_attention_changed: Rc::new(move |n: u32| {
                     (attention_sink_for_hooks.borrow())(n);
                 }),
@@ -1904,18 +1932,27 @@ The Brain here is the product; the phone is the remote.",
 
         let (collab, collab_handle) = {
             let collab_attention_sink = collab_attention_sink.clone();
+            let stack_for_discuss = stack.clone();
+            let chat_for_discuss = chat_handle.clone();
             crate::mission_deck_page::build_collab(crate::home_page::HomeHooks {
-                on_ask_about: Rc::new(|_topic: crate::discuss::DiscussTopic, _kickoff: String| {}),
+                on_ask_about: Rc::new(
+                    move |topic: crate::discuss::DiscussTopic, kickoff: String| {
+                        stack_for_discuss.set_visible_child_name("chat");
+                        chat_for_discuss.seed_discuss_topic(topic, &kickoff);
+                    },
+                ),
                 on_attention_changed: Rc::new(move |n: u32| {
                     (collab_attention_sink.borrow())(n);
                 }),
             })
         };
 
+        stack.add_titled(&chat, Some("chat"), "Chat");
         stack.add_titled(&home, Some("missions"), "Stillpoint");
         stack.add_titled(&collab, Some("collab"), "Conjunction");
         stack.add_titled(&settings_scroll, Some("settings"), "You");
         stack.set_visible_child_name("missions");
+        chat.set_vexpand(true);
         home.set_vexpand(true);
         collab.set_vexpand(true);
         settings_scroll.set_vexpand(true);
@@ -1924,6 +1961,7 @@ The Brain here is the product; the phone is the remote.",
         let (tab_bar, tab_badges_ui) = build_attention_tab_bar(
             &stack,
             &[
+                ("chat", "Chat"),
                 ("missions", "Stillpoint"),
                 ("collab", "Conjunction"),
                 ("settings", "You"),
@@ -1991,6 +2029,20 @@ The Brain here is the product; the phone is the remote.",
                 }
             }) as Rc<dyn Fn()>
         };
+        // Chat's own badge: a pending tool approval is the one thing on that tab
+        // that cannot wait, so it shows "!" rather than a count.
+        let refresh_chat_badge = {
+            let tab_badges_ui = tab_badges_ui.clone();
+            let chat_handle = chat_handle.clone();
+            Rc::new(move || {
+                let n = chat_handle.attention_count();
+                if n > 0 {
+                    tab_badges_ui.set_badge("chat", Some("!"));
+                } else {
+                    tab_badges_ui.set_badge("chat", None);
+                }
+            }) as Rc<dyn Fn()>
+        };
         let apply_settings_badge = {
             let tab_badges_ui = tab_badges_ui.clone();
             let refresh_settings_attention_ui = refresh_settings_attention_ui.clone();
@@ -2035,10 +2087,12 @@ The Brain here is the product; the phone is the remote.",
             let refresh_home_badge = refresh_home_badge.clone();
             let refresh_collab_badge = refresh_collab_badge.clone();
             let refresh_settings_badge = refresh_settings_badge.clone();
+            let refresh_chat_badge = refresh_chat_badge.clone();
             Rc::new(move || {
                 refresh_home_badge();
                 refresh_collab_badge();
                 refresh_settings_badge();
+                refresh_chat_badge();
             }) as Rc<dyn Fn()>
         };
         *attention_sink.borrow_mut() = {
@@ -2053,6 +2107,12 @@ The Brain here is the product; the phone is the remote.",
                 refresh_collab_badge();
             })
         };
+        chat_handle.set_on_attention_changed({
+            let refresh_chat_badge = refresh_chat_badge.clone();
+            Rc::new(move |_n: u32| {
+                refresh_chat_badge();
+            })
+        });
         refresh_stack_badges();
 
         // Update check is deferred off critical path — only hourly after first
@@ -2108,6 +2168,7 @@ The Brain here is the product; the phone is the remote.",
         let tab_devices_fp = devices_fp.clone();
         let tab_home_badge = refresh_home_badge.clone();
         let tab_collab_badge = refresh_collab_badge.clone();
+        let tab_chat_badge = refresh_chat_badge.clone();
         let tab_home_handle = home_handle.clone();
         let tab_collab_handle = collab_handle.clone();
         let tab_settings_rows = settings_rows.clone();
@@ -2129,6 +2190,7 @@ The Brain here is the product; the phone is the remote.",
             }
             tab_home_badge();
             tab_collab_badge();
+            tab_chat_badge();
         });
         home_handle.notify_tab_visible(false);
         collab_handle.notify_tab_visible(false);
@@ -2400,8 +2462,20 @@ The Brain here is the product; the phone is the remote.",
         });
         skills_button.connect_clicked({
             let window = window.clone();
+            let stack = stack.clone();
+            let chat_handle = chat_handle.clone();
             move |_| {
-                show_skills_tools_dialog(&window, Rc::new(|_t: String, _d: String| {}))
+                show_skills_tools_dialog(
+                    &window,
+                    Rc::new({
+                        let stack = stack.clone();
+                        let chat_handle = chat_handle.clone();
+                        move |title: String, detail: String| {
+                            stack.set_visible_child_name("chat");
+                            chat_handle.seed_discuss(&title, &detail);
+                        }
+                    }),
+                )
             }
         });
         license_button.connect_clicked({
@@ -2502,8 +2576,24 @@ The Brain here is the product; the phone is the remote.",
         memory_horizon_button.connect_clicked({
             let window = window.clone();
             let memory_horizon_row = memory_horizon_row.clone();
+            let stack = stack.clone();
+            let chat_handle = chat_handle.clone();
             move |_| {
-                show_memory_horizon_dialog(&window, &memory_horizon_row, Rc::new(|_t: String, _d: String| {}))
+                show_memory_horizon_dialog(
+                    &window,
+                    &memory_horizon_row,
+                    Rc::new({
+                        let stack = stack.clone();
+                        let chat_handle = chat_handle.clone();
+                        move |title: String, detail: String| {
+                            stack.set_visible_child_name("chat");
+                            chat_handle.seed_discuss_topic(
+                                crate::discuss::DiscussTopic::horizon(&title, &detail),
+                                &detail,
+                            );
+                        }
+                    }),
+                )
             }
         });
         oversight_button.connect_clicked({
@@ -2596,6 +2686,15 @@ The Brain here is the product; the phone is the remote.",
                 }
             }
         });
+
+        chat_handle.set_on_fix_thinking(Rc::new({
+            let window = window.clone();
+            let thinking_settings_row = thinking_settings_row.clone();
+            let thinking_detail = thinking_detail.clone();
+            move || {
+                show_change_thinking_dialog(&window, &thinking_settings_row, &thinking_detail);
+            }
+        }));
 
         window.present();
     }
@@ -2805,6 +2904,19 @@ The Brain here is the product; the phone is the remote.",
                 }
             }
         }
+    }
+
+    /// The Chat tab, built from `chat_page`.
+    ///
+    /// It was removed in v6.0.0 and came back on 28 Nov 2026 at Adrian's
+    /// instruction. The page itself was never lost — the bridge action it talks
+    /// to (`remote_bridge.py` → `chat`, with streaming events) ran the whole
+    /// time, which is what the iPhone has been using.
+    fn build_chat_page() -> (gtk::Box, crate::chat_page::ChatHandle) {
+        let (page, handle) = crate::chat_page::build();
+        page.set_vexpand(true);
+        page.set_hexpand(true);
+        (page, handle)
     }
 
     fn build_attention_tab_bar(
@@ -5116,6 +5228,9 @@ run install-user.sh again if you just updated, then reopen Soul."
                     }),
                 ) {
                     Some(payload) if payload.get("ok").and_then(|v| v.as_bool()) == Some(true) => {
+                        // Prior chat turns may have claimed Hermes — clear the
+                        // Brain session so the next message loads the new Soul cleanly.
+                        crate::chat_page::clear_desktop_chat_session();
                         refresh_soul_row(&soul_row);
                     }
                     Some(payload) => {

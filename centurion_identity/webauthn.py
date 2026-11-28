@@ -46,6 +46,8 @@ ALG_RS256 = -257
 
 FLAG_USER_PRESENT = 0x01
 FLAG_USER_VERIFIED = 0x04
+FLAG_BACKUP_ELIGIBLE = 0x08
+FLAG_BACKED_UP = 0x10
 FLAG_ATTESTED = 0x40
 FLAG_EXTENSION_DATA = 0x80
 
@@ -113,6 +115,22 @@ class AuthData:
     @property
     def has_attested_credential(self) -> bool:
         return bool(self.flags & FLAG_ATTESTED)
+
+    @property
+    def backup_eligible(self) -> bool:
+        """True for a passkey that can be copied to a cloud account.
+
+        iCloud Keychain and Google Password Manager both set this. A FIDO2
+        security key (YubiKey and its kin) never does. It is the one signal the
+        server can trust without attestation, which is why the hardware rule is
+        written against it rather than against a vendor name.
+        """
+        return bool(self.flags & FLAG_BACKUP_ELIGIBLE)
+
+    @property
+    def backed_up(self) -> bool:
+        """True when the credential is currently stored in a cloud backup."""
+        return bool(self.flags & FLAG_BACKED_UP)
 
 
 def parse_auth_data(raw: bytes) -> AuthData:
@@ -271,6 +289,37 @@ def verify_client_data(
     return hashlib.sha256(client_data_json).digest()
 
 
+# ── the hardware rule ───────────────────────────────────────────────────────
+
+
+def require_hardware_key(auth: AuthData, *, required: bool = True) -> None:
+    """Refuse a passkey that can live in someone's cloud account.
+
+    ★ Adrian's standard, 28 Nov 2026: *"the gate for customer facing web chat
+    and all chats is gonna be YubiKeys as standard."*
+
+    The mechanism is the backup-eligible flag, not the AAGUID and not the
+    attestation statement. Apple's and Google's passkey stores set BE on every
+    credential they create; a FIDO2 security key never does. So one flag check
+    separates hardware from a cloud account, with no vendor list to maintain and
+    no attestation to trust.
+
+    What it does NOT prove: that the key is a YubiKey. With attestation `none`
+    the browser may zero the AAGUID (and usually does), so naming the vendor
+    needs attestation `direct` and an allow-list — that is a separate, later
+    step. Claiming "YubiKey only" on this check would be overclaiming; it is
+    "hardware, not synced", which is the part that decides whether an
+    unattended laptop on a reception desk can be walked into.
+    """
+    if not required:
+        return
+    if auth.backup_eligible:
+        raise WebAuthnError(
+            "That is a synced passkey — it lives in a cloud account, not on a key. "
+            "Plug in your security key and tap it instead."
+        )
+
+
 # ── the two ceremonies ──────────────────────────────────────────────────────
 
 
@@ -282,12 +331,17 @@ def verify_registration(
     expected_origin: str,
     rp_id: str,
     require_user_verification: bool = True,
+    require_hardware: bool = True,
 ) -> RegisteredCredential:
     """Registration. Attestation is accepted but not evaluated.
 
     `fmt` is recorded and ignored beyond that: a practice desk is not running a
     supply-chain attestation policy across authenticator vendors, and pretending
     to check attestation while accepting `none` would be theatre.
+
+    `require_hardware` is not theatre: it reads the backup-eligible flag, which
+    a synced (iCloud / Google) passkey always sets and a security key never
+    does. See `require_hardware_key`.
     """
     verify_client_data(
         client_data_json,
@@ -317,6 +371,8 @@ def verify_registration(
             "That passkey did not confirm it was you — set a PIN or use device sign-in."
         )
 
+    require_hardware_key(auth, required=require_hardware)
+
     if not auth.has_attested_credential or not auth.credential_id or not auth.credential_public_key:
         raise WebAuthnError("The authenticator did not send a credential to register.")
 
@@ -342,6 +398,7 @@ def verify_assertion(
     expected_origin: str,
     rp_id: str,
     require_user_verification: bool = True,
+    require_hardware: bool = True,
 ) -> AssertionResult:
     """Sign-in. Returns the new counter to store."""
     client_hash = verify_client_data(
@@ -363,6 +420,8 @@ def verify_assertion(
     if require_user_verification and not auth.user_verified:
         raise WebAuthnError("That passkey did not confirm it was you.")
 
+    require_hardware_key(auth, required=require_hardware)
+
     try:
         key, algorithm = public_key_from_cose(stored_public_key)
     except WebAuthnError:
@@ -383,9 +442,10 @@ def verify_assertion(
     except Exception as exc:  # noqa: BLE001 — malformed DER and wrong key size land here
         raise WebAuthnError("That passkey's signature could not be checked.") from exc
 
-    # Counter. Synced passkeys report 0 forever; the spec's rule is to skip the
-    # comparison when either side is 0. A strict '>' would lock out every
-    # iCloud/Google passkey on the first sign-in.
+    # Counter. The spec's rule is to skip the comparison when either side is 0,
+    # because a synced passkey reports 0 forever. Since 28 Nov 2026 a synced
+    # passkey is refused outright at the hardware check above, so in practice
+    # every credential that reaches here is a FIDO2 key and does count.
     new_count = auth.sign_count
     if stored_sign_count and new_count:
         if new_count <= stored_sign_count:
@@ -428,7 +488,13 @@ def registration_options(
         # demanded, or whether the presence of a hardware key is enough. A
         # blue Security Key cannot verify a user at all; a YubiKey 5 can, once a
         # FIDO2 PIN is set. The Brain decides, not this function.
+        #
+        # cross-platform steers the browser's picker at an external key instead
+        # of offering the machine's own passkey store first. It is a HINT, not a
+        # control — the refusal that actually holds is require_hardware_key
+        # reading the backup-eligible flag on the way back in.
         "authenticatorSelection": {
+            "authenticatorAttachment": "cross-platform",
             "residentKey": "required",
             "requireResidentKey": True,
             "userVerification": user_verification,

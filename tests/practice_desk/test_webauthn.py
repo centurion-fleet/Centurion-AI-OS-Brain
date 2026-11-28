@@ -29,10 +29,14 @@ ORIGIN = f"https://{RP_ID}"
 class SoftwareAuthenticator:
     """A P-256 platform authenticator, enough of one to be honest."""
 
-    def __init__(self, *, algs: int = w.ALG_ES256) -> None:
+    def __init__(self, *, algs: int = w.ALG_ES256, backup_eligible: bool = False) -> None:
         self.key = ec.generate_private_key(ec.SECP256R1())
         self.credential_id = secrets.token_bytes(24)
         self.sign_count = 0
+        # A FIDO2 security key never sets this. iCloud Keychain and Google
+        # Password Manager set it on every credential they create — which is
+        # the whole basis of the hardware rule.
+        self.backup_eligible = backup_eligible
 
     def cose_key(self) -> bytes:
         numbers = self.key.public_key().public_numbers()
@@ -52,6 +56,8 @@ class SoftwareAuthenticator:
         flags = w.FLAG_USER_PRESENT | (w.FLAG_ATTESTED if attested else 0)
         if uv:
             flags |= w.FLAG_USER_VERIFIED
+        if self.backup_eligible:
+            flags |= w.FLAG_BACKUP_ELIGIBLE | w.FLAG_BACKED_UP
         out = hashlib.sha256(rp_id.encode()).digest() + bytes([flags])
         out += count.to_bytes(4, "big")
         if attested:
@@ -159,8 +165,13 @@ def test_assertion_verifies_and_returns_the_new_counter(authenticator):
     assert result.user_verified is True
 
 
-def test_synced_passkey_that_always_reports_zero_can_still_log_in(authenticator):
-    """Most iCloud and Google passkeys never increment. A strict '>' locks them out."""
+def test_a_key_that_reports_a_zero_counter_can_still_log_in(authenticator):
+    """Some FIDO2 keys never increment either. A strict '>' would lock them out.
+
+    Before 28 Nov 2026 this test was about synced passkeys, which report zero
+    forever. Those are now refused outright by the hardware rule, so what is
+    being protected here is a genuine key with a lazy counter.
+    """
     challenge = secrets.token_bytes(32)
     cred = _register(authenticator, challenge)
 
@@ -336,3 +347,103 @@ def test_options_offered_to_the_browser_ask_for_a_device_passkey():
     assert opts["authenticatorSelection"]["userVerification"] == "required"
     assert opts["attestation"] == "none"
     assert [p["alg"] for p in opts["pubKeyCredParams"]] == [w.ALG_ES256, w.ALG_RS256]
+
+
+# ── the hardware rule (Adrian's standard, 28 Nov 2026) ──────────────────────
+#
+# "The gate for customer facing web chat and all chats is gonna be YubiKeys as
+# standard." The enforceable half is the backup-eligible flag, because a synced
+# passkey sets it and a security key never does. These tests prove the refusal
+# fires, and prove it does not fire on a genuine key.
+
+
+def test_a_synced_passkey_is_refused_at_registration():
+    """An iCloud/Google passkey must not become a credential in the first place."""
+    synced = SoftwareAuthenticator(backup_eligible=True)
+    with pytest.raises(w.WebAuthnError, match="synced passkey"):
+        _register(synced, secrets.token_bytes(32))
+
+
+def test_a_synced_passkey_is_refused_at_sign_in():
+    """Defence in depth: refuse on the way back in, not only on the way in.
+
+    A credential enrolled before the rule existed is the case that matters — it
+    is already in the store, so registration-time refusing would never see it.
+    """
+    synced = SoftwareAuthenticator(backup_eligible=True)
+    challenge = secrets.token_bytes(32)
+    cred = w.RegisteredCredential(
+        credential_id=w.b64url_encode(synced.credential_id),
+        public_key=synced.cose_key(),
+        algorithm=w.ALG_ES256,
+        sign_count=0,
+        user_verified=True,
+    )
+    login_challenge = secrets.token_bytes(32)
+    assertion = synced.assertion(login_challenge, bump=1)
+
+    with pytest.raises(w.WebAuthnError, match="synced passkey"):
+        w.verify_assertion(
+            client_data_json=assertion["client_data_json"],
+            authenticator_data=assertion["authenticator_data"],
+            signature=assertion["signature"],
+            stored_public_key=cred.public_key,
+            stored_sign_count=cred.sign_count,
+            expected_challenge=login_challenge,
+            expected_origin=ORIGIN,
+            rp_id=RP_ID,
+        )
+
+
+def test_a_security_key_registers_and_signs_in_under_the_rule():
+    """The same two ceremonies, with BE clear, must still work end to end."""
+    key = SoftwareAuthenticator()          # a FIDO2 key: BE never set
+    challenge = secrets.token_bytes(32)
+    cred = _register(key, challenge)
+
+    parsed = w.parse_auth_data(key.auth_data(attested=True))
+    assert parsed.backup_eligible is False
+    assert parsed.backed_up is False
+
+    login_challenge = secrets.token_bytes(32)
+    assertion = key.assertion(login_challenge, bump=1)
+    result = w.verify_assertion(
+        client_data_json=assertion["client_data_json"],
+        authenticator_data=assertion["authenticator_data"],
+        signature=assertion["signature"],
+        stored_public_key=cred.public_key,
+        stored_sign_count=cred.sign_count,
+        expected_challenge=login_challenge,
+        expected_origin=ORIGIN,
+        rp_id=RP_ID,
+    )
+    assert result.sign_count == 1
+
+
+def test_the_rule_can_be_waived_explicitly_for_a_known_exception():
+    """`require_hardware=False` is the only way past it, and it is never default."""
+    synced = SoftwareAuthenticator(backup_eligible=True)
+    challenge = secrets.token_bytes(32)
+    reg = synced.registration(challenge)
+    cred = w.verify_registration(
+        client_data_json=reg["client_data_json"],
+        attestation_object=reg["attestation_object"],
+        expected_challenge=challenge,
+        expected_origin=ORIGIN,
+        rp_id=RP_ID,
+        require_hardware=False,
+    )
+    assert cred.credential_id
+
+
+def test_options_steer_the_browser_at_an_external_key():
+    """A hint that helps the picker. Not the control — the flag check is."""
+    opts = w.registration_options(
+        rp_id=RP_ID,
+        rp_name="Practice Desk",
+        challenge=b"c" * 32,
+        user_id=b"u" * 16,
+        user_name="a@b.test",
+        display_name="A B",
+    )
+    assert opts["authenticatorSelection"]["authenticatorAttachment"] == "cross-platform"
