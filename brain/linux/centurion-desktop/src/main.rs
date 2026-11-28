@@ -239,9 +239,9 @@ mod linux {
         let row = adw::ActionRow::builder()
             .title(title)
             .subtitle(subtitle)
-            .icon_name(icon)
             .activatable(true)
             .build();
+        row.add_prefix(&gtk::Image::from_icon_name(icon));
         let chevron = gtk::Image::from_icon_name("go-next-symbolic");
         chevron.add_css_class("dim-label");
         row.add_suffix(&chevron);
@@ -1313,8 +1313,8 @@ The Brain here is the product; the phone is the remote.",
             } else {
                 "Check for a newer build, or rebuild from the Centurion folder on this computer"
             })
-            .icon_name("software-update-available-symbolic")
             .build();
+        update_row.add_prefix(&gtk::Image::from_icon_name("software-update-available-symbolic"));
         let update_attention_mark = gtk::Label::builder()
             .label("(!)")
             .css_classes(["centurion-attention-mark"])
@@ -1342,9 +1342,9 @@ The Brain here is the product; the phone is the remote.",
             .subtitle(
                 "Show the pairing QR anytime to link Sovereign AI Remote on the same Wi‑Fi. Approve under Connected Devices below.",
             )
-            .icon_name("network-wireless-symbolic")
             .activatable(true)
             .build();
+        pairing_settings_row.add_prefix(&gtk::Image::from_icon_name("network-wireless-symbolic"));
         let pairing_qr_button = gtk::Button::with_label("Show QR");
         pairing_qr_button.add_css_class("suggested-action");
         pairing_qr_button.set_valign(gtk::Align::Center);
@@ -1364,8 +1364,8 @@ The Brain here is the product; the phone is the remote.",
         let thinking_settings_row = adw::ActionRow::builder()
             .title("How your Centurion thinks")
             .subtitle("Checking thinking service…")
-            .icon_name("preferences-system-symbolic")
             .build();
+        thinking_settings_row.add_prefix(&gtk::Image::from_icon_name("preferences-system-symbolic"));
         let thinking_attention_mark = gtk::Label::builder()
             .label("(!)")
             .css_classes(["centurion-attention-mark"])
@@ -1388,15 +1388,15 @@ The Brain here is the product; the phone is the remote.",
         let backup_thinking_row = adw::ActionRow::builder()
             .title("Backup Thinking Services")
             .subtitle("No backup thinking services configured.")
-            .icon_name("view-list-symbolic")
             .build();
+        backup_thinking_row.add_prefix(&gtk::Image::from_icon_name("view-list-symbolic"));
         sovereign_group.add(&backup_thinking_row);
 
         let life_mission_row = adw::ActionRow::builder()
             .title("Life Mission")
             .subtitle("What you're building toward — shown on Stillpoint; edit here.")
-            .icon_name("emblem-favorite-symbolic")
             .build();
+        life_mission_row.add_prefix(&gtk::Image::from_icon_name("emblem-favorite-symbolic"));
         let life_mission_edit_button = gtk::Button::with_label("Edit");
         life_mission_edit_button.set_valign(gtk::Align::Center);
         life_mission_row.add_suffix(&life_mission_edit_button);
@@ -1404,8 +1404,8 @@ The Brain here is the product; the phone is the remote.",
         let about_you_row = adw::ActionRow::builder()
             .title("About You")
             .subtitle("Story, values, and challenges for your Sovereign")
-            .icon_name("user-info-symbolic")
             .build();
+        about_you_row.add_prefix(&gtk::Image::from_icon_name("user-info-symbolic"));
         let about_you_button = gtk::Button::with_label("Interview");
         about_you_button.set_valign(gtk::Align::Center);
         about_you_row.add_suffix(&about_you_button);
@@ -1413,8 +1413,8 @@ The Brain here is the product; the phone is the remote.",
         let soul_row = adw::ActionRow::builder()
             .title("Your Sovereign's Soul")
             .subtitle("Personality and rules for your Centurion")
-            .icon_name("emoji-people-symbolic")
             .build();
+        soul_row.add_prefix(&gtk::Image::from_icon_name("emoji-people-symbolic"));
         let soul_shape_button = gtk::Button::with_label("Shape");
         soul_shape_button.add_css_class("suggested-action");
         soul_shape_button.set_valign(gtk::Align::Center);
@@ -1426,8 +1426,8 @@ The Brain here is the product; the phone is the remote.",
         let autonomy_row = adw::ActionRow::builder()
             .title("Autonomy Level")
             .subtitle("Balanced (default) — follow with light interpretation")
-            .icon_name("preferences-desktop-symbolic")
             .build();
+        autonomy_row.add_prefix(&gtk::Image::from_icon_name("preferences-desktop-symbolic"));
         let autonomy_button = gtk::Button::with_label("Adjust");
         autonomy_button.set_valign(gtk::Align::Center);
         autonomy_row.add_suffix(&autonomy_button);
@@ -1435,8 +1435,8 @@ The Brain here is the product; the phone is the remote.",
         let mission_stack_row = adw::ActionRow::builder()
             .title("Mission Stack")
             .subtitle("Primary, supporting, dreams — open the Stillpoint tab")
-            .icon_name("view-list-symbolic")
             .build();
+        mission_stack_row.add_prefix(&gtk::Image::from_icon_name("view-list-symbolic"));
         let mission_stack_button = gtk::Button::with_label("Open tab");
         mission_stack_button.set_valign(gtk::Align::Center);
         mission_stack_button.add_css_class("suggested-action");
@@ -1445,8 +1445,8 @@ The Brain here is the product; the phone is the remote.",
         let mission_discover_row = adw::ActionRow::builder()
             .title("Mission Discovery")
             .subtitle("Ceremonial interview to set your Life Mission")
-            .icon_name("compass-symbolic")
             .build();
+        mission_discover_row.add_prefix(&gtk::Image::from_icon_name("compass-symbolic"));
         let mission_discover_button = gtk::Button::with_label("Begin");
         mission_discover_button.add_css_class("suggested-action");
         mission_discover_button.set_valign(gtk::Align::Center);
@@ -1456,8 +1456,8 @@ The Brain here is the product; the phone is the remote.",
         let memory_horizon_row = adw::ActionRow::builder()
             .title("Memory Horizon")
             .subtitle("How your Centurion remembers — Hot Cache, Session Recall, Vault")
-            .icon_name("view-grid-symbolic")
             .build();
+        memory_horizon_row.add_prefix(&gtk::Image::from_icon_name("view-grid-symbolic"));
         let memory_horizon_button = gtk::Button::with_label("View");
         memory_horizon_button.set_valign(gtk::Align::Center);
         memory_horizon_row.add_suffix(&memory_horizon_button);
@@ -1480,8 +1480,8 @@ The Brain here is the product; the phone is the remote.",
         let oversight_row = adw::ActionRow::builder()
             .title("Reporting &amp; Oversight")
             .subtitle("Report cadence and confirmation preferences")
-            .icon_name("eye-open-negative-filled-symbolic")
             .build();
+        oversight_row.add_prefix(&gtk::Image::from_icon_name("eye-open-negative-filled-symbolic"));
         let oversight_button = gtk::Button::with_label("Adjust");
         oversight_button.set_valign(gtk::Align::Center);
         oversight_row.add_suffix(&oversight_button);
@@ -1489,16 +1489,16 @@ The Brain here is the product; the phone is the remote.",
         let privacy_row = adw::ActionRow::builder()
             .title("Privacy &amp; Trust")
             .subtitle("What stays on this computer, and how partnership works")
-            .icon_name("security-high-symbolic")
             .activatable(true)
             .build();
+        privacy_row.add_prefix(&gtk::Image::from_icon_name("security-high-symbolic"));
         privacy_group.add(&privacy_row);
 
         let pulse_pref_row = adw::ActionRow::builder()
             .title("Prefer Stillpoint on decisions")
             .subtitle("Open Stillpoint when something needs your attention")
-            .icon_name("emblem-important-symbolic")
             .build();
+        pulse_pref_row.add_prefix(&gtk::Image::from_icon_name("emblem-important-symbolic"));
         let pulse_pref_switch = gtk::Switch::builder().valign(gtk::Align::Center).build();
         pulse_pref_switch.set_active(load_decision_first_pref());
         pulse_pref_row.add_suffix(&pulse_pref_switch);
@@ -1510,8 +1510,8 @@ The Brain here is the product; the phone is the remote.",
         let gateway_row = adw::ActionRow::builder()
             .title("Gateway")
             .subtitle("Checking…")
-            .icon_name("network-workgroup-symbolic")
             .build();
+        gateway_row.add_prefix(&gtk::Image::from_icon_name("network-workgroup-symbolic"));
         let gateway_start_btn = gtk::Button::with_label("Start");
         gateway_start_btn.set_valign(gtk::Align::Center);
         let gateway_stop_btn = gtk::Button::with_label("Stop");
@@ -1529,8 +1529,8 @@ The Brain here is the product; the phone is the remote.",
         let anywhere_row = adw::ActionRow::builder()
             .title("Anywhere")
             .subtitle("Checking…")
-            .icon_name("network-wireless-symbolic")
             .build();
+        anywhere_row.add_prefix(&gtk::Image::from_icon_name("network-wireless-symbolic"));
         let anywhere_switch = gtk::Switch::builder().valign(gtk::Align::Center).build();
         anywhere_row.add_suffix(&anywhere_switch);
         this_brain_group.add(&anywhere_row);
@@ -1618,8 +1618,8 @@ The Brain here is the product; the phone is the remote.",
         let firecrawl_row = adw::ActionRow::builder()
             .title("Firecrawl")
             .subtitle("Checking…")
-            .icon_name("system-search-symbolic")
             .build();
+        firecrawl_row.add_prefix(&gtk::Image::from_icon_name("system-search-symbolic"));
         let firecrawl_button = gtk::Button::with_label("Add key");
         firecrawl_button.set_tooltip_text(Some(
             "Save a Firecrawl API key on this brain for research-heavy web search and scraping.",
@@ -1632,8 +1632,8 @@ The Brain here is the product; the phone is the remote.",
         let fleet_peer_row = adw::ActionRow::builder()
             .title("Connect another Centurion")
             .subtitle("Link two Centurions on the same network so they can work together.")
-            .icon_name("network-server-symbolic")
             .build();
+        fleet_peer_row.add_prefix(&gtk::Image::from_icon_name("network-server-symbolic"));
         let fleet_peer_button = gtk::Button::with_label("Connect");
         fleet_peer_button.set_valign(gtk::Align::Center);
         fleet_peer_row.add_suffix(&fleet_peer_button);
@@ -1641,8 +1641,8 @@ The Brain here is the product; the phone is the remote.",
         let plugins_row = adw::ActionRow::builder()
             .title("Installed plugins")
             .subtitle("View only — agent plugins already on this Brain.")
-            .icon_name("application-x-addon-symbolic")
             .build();
+        plugins_row.add_prefix(&gtk::Image::from_icon_name("application-x-addon-symbolic"));
         let plugins_button = gtk::Button::with_label("View");
         plugins_button.set_valign(gtk::Align::Center);
         plugins_row.add_suffix(&plugins_button);
@@ -1650,8 +1650,8 @@ The Brain here is the product; the phone is the remote.",
         let ops_row = adw::ActionRow::builder()
             .title("Scheduled &amp; board")
             .subtitle("View only — next cron jobs and board glance.")
-            .icon_name("view-list-symbolic")
             .build();
+        ops_row.add_prefix(&gtk::Image::from_icon_name("view-list-symbolic"));
         let ops_button = gtk::Button::with_label("View");
         ops_button.set_valign(gtk::Align::Center);
         ops_row.add_suffix(&ops_button);
@@ -1661,8 +1661,8 @@ The Brain here is the product; the phone is the remote.",
             .subtitle(
                 "The instrument: what has been struck, what is in hand and by whom, and what is waiting on you. Open it to decide; boards, pairing and invite are one tap inside.",
             )
-            .icon_name("system-users-symbolic")
             .build();
+        collab_connect_row.add_prefix(&gtk::Image::from_icon_name("system-users-symbolic"));
         let collab_connect_button = gtk::Button::with_label("Open");
         collab_connect_button.add_css_class("suggested-action");
         collab_connect_button.set_valign(gtk::Align::Center);
@@ -1676,8 +1676,8 @@ The Brain here is the product; the phone is the remote.",
         let skills_row = adw::ActionRow::builder()
             .title("Skills &amp; tools")
             .subtitle("Self-built trusted · hub is inspiration only")
-            .icon_name("applications-engineering-symbolic")
             .build();
+        skills_row.add_prefix(&gtk::Image::from_icon_name("applications-engineering-symbolic"));
         let skills_button = gtk::Button::with_label("Open");
         skills_button.set_valign(gtk::Align::Center);
         skills_row.add_suffix(&skills_button);
@@ -1685,8 +1685,8 @@ The Brain here is the product; the phone is the remote.",
         let license_row = adw::ActionRow::builder()
             .title("License")
             .subtitle("Product entitlement for this Brain")
-            .icon_name("dialog-password-symbolic")
             .build();
+        license_row.add_prefix(&gtk::Image::from_icon_name("dialog-password-symbolic"));
         let license_button = gtk::Button::with_label("Status");
         license_button.set_valign(gtk::Align::Center);
         license_row.add_suffix(&license_button);
@@ -1697,8 +1697,8 @@ The Brain here is the product; the phone is the remote.",
         let beneficiary_row = adw::ActionRow::builder()
             .title("Family Beneficiary")
             .subtitle("Nominate family and track colleague referrals")
-            .icon_name("avatar-default-symbolic")
             .build();
+        beneficiary_row.add_prefix(&gtk::Image::from_icon_name("avatar-default-symbolic"));
         let beneficiary_button = gtk::Button::with_label("Open");
         beneficiary_button.set_valign(gtk::Align::Center);
         beneficiary_row.add_suffix(&beneficiary_button);
@@ -1710,8 +1710,8 @@ The Brain here is the product; the phone is the remote.",
             .subtitle(
                 "One-time for the early Centurions that started on the Telegram bot — keeps history on this brain.",
             )
-            .icon_name("mail-send-receive-symbolic")
             .build();
+        telegram_history_row.add_prefix(&gtk::Image::from_icon_name("mail-send-receive-symbolic"));
         let telegram_bring_button = gtk::Button::with_label("Bring over");
         telegram_bring_button.set_valign(gtk::Align::Center);
         telegram_history_row.add_suffix(&telegram_bring_button);
@@ -1721,28 +1721,28 @@ The Brain here is the product; the phone is the remote.",
         let support_health_row = adw::ActionRow::builder()
             .title("Run Health Check")
             .subtitle("Check thinking service and configuration")
-            .icon_name("emblem-system-symbolic")
             .build();
+        support_health_row.add_prefix(&gtk::Image::from_icon_name("emblem-system-symbolic"));
         let support_bundle_row = adw::ActionRow::builder()
             .title("Generate Support Bundle")
             .subtitle("Create a support code for your advisor")
-            .icon_name("dialog-information-symbolic")
             .build();
+        support_bundle_row.add_prefix(&gtk::Image::from_icon_name("dialog-information-symbolic"));
         let support_lookup_row = adw::ActionRow::builder()
             .title("Look Up Support Code")
             .subtitle("Open a saved support bundle by code")
-            .icon_name("system-search-symbolic")
             .build();
+        support_lookup_row.add_prefix(&gtk::Image::from_icon_name("system-search-symbolic"));
         let fix_thinking_row = adw::ActionRow::builder()
             .title("Fix Thinking Service")
             .subtitle("Catalog → access code → apply → probe")
-            .icon_name("emblem-ok-symbolic")
             .build();
+        fix_thinking_row.add_prefix(&gtk::Image::from_icon_name("emblem-ok-symbolic"));
         let auto_fix_row = adw::ActionRow::builder()
             .title("Try auto-fix")
             .subtitle("Safe recovery for common thinking/config issues")
-            .icon_name("tools-check-symbolic")
             .build();
+        auto_fix_row.add_prefix(&gtk::Image::from_icon_name("tools-check-symbolic"));
         let health_check_button = gtk::Button::with_label("Run");
         health_check_button.set_valign(gtk::Align::Center);
         let bundle_button = gtk::Button::with_label("Generate");
@@ -1768,8 +1768,8 @@ The Brain here is the product; the phone is the remote.",
         let adrian_row = adw::ActionRow::builder()
             .title("Talk to Adrian")
             .subtitle("Mission-first guidance from Centurion's creator — over the internet")
-            .icon_name("avatar-default-symbolic")
             .build();
+        adrian_row.add_prefix(&gtk::Image::from_icon_name("avatar-default-symbolic"));
         let adrian_button = gtk::Button::with_label("Open");
         adrian_button.set_valign(gtk::Align::Center);
         adrian_row.add_suffix(&adrian_button);
@@ -3054,13 +3054,12 @@ The Brain here is the product; the phone is the remote.",
         }
 
         let Some(listing) = listing else {
-            list.append(
-                &adw::ActionRow::builder()
-                    .title("Device status unavailable")
-                    .subtitle("Start your Centurion, then refresh.")
-                    .icon_name("dialog-warning-symbolic")
-                    .build(),
-            );
+            let row = adw::ActionRow::builder()
+                .title("Device status unavailable")
+                .subtitle("Start your Centurion, then refresh.")
+                .build();
+            row.add_prefix(&gtk::Image::from_icon_name("dialog-warning-symbolic"));
+            list.append(&row);
             return;
         };
 
@@ -3084,8 +3083,8 @@ The Brain here is the product; the phone is the remote.",
             let row = adw::ActionRow::builder()
                 .title(&device.name)
                 .subtitle(format!("Waiting for your approval · {short_id}"))
-                .icon_name("phone-symbolic")
                 .build();
+            row.add_prefix(&gtk::Image::from_icon_name("phone-symbolic"));
             let approve = gtk::Button::with_label("Approve");
             approve.add_css_class("suggested-action");
             approve.set_valign(gtk::Align::Center);
@@ -3130,12 +3129,12 @@ The Brain here is the product; the phone is the remote.",
             let row = adw::ActionRow::builder()
                 .title(&device.name)
                 .subtitle(&subtitle)
-                .icon_name(if device.connected {
+                .build();
+            row.add_prefix(&gtk::Image::from_icon_name(if device.connected {
                     "phone-symbolic"
                 } else {
                     "phone-disabled-symbolic"
-                })
-                .build();
+                }));
             let revoke = gtk::Button::with_label("Revoke");
             revoke.add_css_class("destructive-action");
             revoke.set_valign(gtk::Align::Center);
@@ -3189,21 +3188,19 @@ The Brain here is the product; the phone is the remote.",
         }
 
         if show_no_devices {
-            list.append(
-                &adw::ActionRow::builder()
-                    .title("No iPhones linked yet")
-                    .subtitle("On your iPhone, scan the pairing QR in Settings → Status with Sovereign AI Remote (same Wi‑Fi).")
-                    .icon_name("phone-symbolic")
-                    .build(),
-            );
+            let row = adw::ActionRow::builder()
+                .title("No iPhones linked yet")
+                .subtitle("On your iPhone, scan the pairing QR in Settings → Status with Sovereign AI Remote (same Wi‑Fi).")
+                .build();
+            row.add_prefix(&gtk::Image::from_icon_name("phone-symbolic"));
+            list.append(&row);
         } else if show_no_connected {
-            list.append(
-                &adw::ActionRow::builder()
-                    .title("No iPhones connected right now")
-                    .subtitle("Approved devices appear here when Sovereign AI Remote links again.")
-                    .icon_name("phone-disabled-symbolic")
-                    .build(),
-            );
+            let row = adw::ActionRow::builder()
+                .title("No iPhones connected right now")
+                .subtitle("Approved devices appear here when Sovereign AI Remote links again.")
+                .build();
+            row.add_prefix(&gtk::Image::from_icon_name("phone-disabled-symbolic"));
+            list.append(&row);
         }
     }
 

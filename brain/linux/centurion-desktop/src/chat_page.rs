@@ -5532,7 +5532,7 @@ pub fn build() -> (gtk::Box, ChatHandle) {
         }
     });
 
-    /// Append newly pushed messages without tearing down the whole ListBox.
+    // Append newly pushed messages without tearing down the whole ListBox.
     let sync_messages: Rc<dyn Fn()> = Rc::new({
         let message_store = message_store.clone();
         let messages = messages.clone();
