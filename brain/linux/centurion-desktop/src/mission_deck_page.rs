@@ -30,7 +30,6 @@ const DECK_PORT: u16 = 9120;
  * this the tab loaded the SPA root and looked like a different product.
  */
 const DECK_URL: &str = "http://127.0.0.1:9120/stillpoint.html";
-const COLLAB_URL: &str = "http://127.0.0.1:9120/conjunction.html";
 
 #[derive(Clone, Copy)]
 enum DeckAttention {
@@ -448,12 +447,6 @@ impl Drop for DeckSupervisor {
 /// Build the Missions tab: WebKit view of Mission Deck, with GTK fallback message.
 pub fn build(hooks: HomeHooks) -> (gtk::Box, HomeHandle) {
     build_inner(hooks, DECK_URL, DeckAttention::LifeDecisions)
-}
-
-/// Conjunction tab — the collaboration instrument, served by the same deck.
-/// The page itself links on to the boards and pairing screens at `/collab`.
-pub fn build_collab(hooks: HomeHooks) -> (gtk::Box, HomeHandle) {
-    build_inner(hooks, COLLAB_URL, DeckAttention::SwarmWaiting)
 }
 
 fn opening_label(attention: DeckAttention) -> &'static str {

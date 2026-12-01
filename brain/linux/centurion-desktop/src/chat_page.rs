@@ -4159,12 +4159,13 @@ fn refresh_assistant_name_async(
     });
 }
 
+/// Pin the transcript to the newest message.
 fn scroll_chat_to_latest(
     message_scroll: &gtk::ScrolledWindow,
     programmatic: &Rc<Cell<bool>>,
 ) {
-    // Pin via the ScrolledWindow adjustment so ListView / ListBox both work
-    // (Fedora Brain: ListBox::scroll_to is unavailable).
+    // Pin via the ScrolledWindow adjustment — the transcript box is not a
+    // scrollable widget, so this is the only scroller in play.
     programmatic.set(true);
     let adj = message_scroll.vadjustment();
     let target = (adj.upper() - adj.page_size()).max(adj.lower());
@@ -4175,6 +4176,10 @@ fn scroll_chat_to_latest(
     });
 }
 
+/// Ask for the bottom now and again as layout settles. A reply lands in several
+/// passes (row append, then label wrap, then streamed tokens) and the
+/// adjustment's `upper` only grows once layout has run, so one call is not
+/// enough — every chat app re-pins for a few frames.
 fn schedule_scroll_to_latest(
     message_scroll: &gtk::ScrolledWindow,
     follow_bottom: &Rc<Cell<bool>>,
@@ -4183,7 +4188,7 @@ fn schedule_scroll_to_latest(
     follow_bottom.set(true);
     scroll_chat_to_latest(message_scroll, programmatic);
 
-    for delay_ms in [16u64, 120, 400] {
+    for delay_ms in [16u64, 60, 150, 400, 900] {
         let message_scroll = message_scroll.clone();
         let follow_bottom = follow_bottom.clone();
         let programmatic = programmatic.clone();
@@ -4196,6 +4201,15 @@ fn schedule_scroll_to_latest(
     }
 }
 
+/// Follow the bottom like every other chat app: the view tracks new content
+/// while the owner is at the bottom, stops when they deliberately scroll up,
+/// and resumes on the next send (or "Jump to latest").
+///
+/// The subtlety is telling a resize apart from a scroll. Both move the
+/// adjustment, but growth changes `upper` while a user scroll only changes
+/// `value`. Reading a growth-driven value change as "the owner scrolled away"
+/// left the view disarmed the moment a reply arrived, and then it refused to
+/// chase — which is why replies sat below the fold.
 fn wire_follow_bottom_scroll(
     message_scroll: &gtk::ScrolledWindow,
     follow_bottom: Rc<Cell<bool>>,
@@ -4203,6 +4217,10 @@ fn wire_follow_bottom_scroll(
 ) {
     let adj = message_scroll.vadjustment();
     const NEAR_BOTTOM_PX: f64 = 80.0;
+    // `upper` as of the last value change we looked at. Deliberately NOT updated
+    // from `changed`: the growth path must leave it stale so the following
+    // value change is classified as growth rather than as a user scroll.
+    let last_upper = Rc::new(Cell::new(f64::NAN));
 
     adj.connect_changed({
         let follow_bottom = follow_bottom.clone();
@@ -4226,13 +4244,24 @@ fn wire_follow_bottom_scroll(
     adj.connect_value_changed({
         let follow_bottom = follow_bottom.clone();
         let programmatic = programmatic.clone();
+        let last_upper = last_upper.clone();
+        let message_scroll = message_scroll.clone();
         move |adj| {
             if programmatic.get() {
                 return;
             }
             let target = (adj.upper() - adj.page_size()).max(adj.lower());
-            // If the user scrolls away from the bottom, stop chasing until
-            // they return near the bottom or the next send arms follow again.
+            let upper_now = adj.upper();
+            let prev_upper = last_upper.replace(upper_now);
+            let resized = prev_upper.is_nan() || (upper_now - prev_upper).abs() > 0.5;
+            if resized {
+                // The transcript grew or shrank: keep chasing if we were chasing.
+                if follow_bottom.get() {
+                    scroll_chat_to_latest(&message_scroll, &programmatic);
+                }
+                return;
+            }
+            // A real user scroll: near the bottom means follow, away means stop.
             follow_bottom.set(adj.value() >= target - NEAR_BOTTOM_PX);
         }
     });
@@ -4373,43 +4402,35 @@ pub fn build() -> (gtk::Box, ChatHandle) {
     let is_sending = Rc::new(RefCell::new(false));
     let switching = Rc::new(Cell::new(false));
 
-    // Virtualized transcript — ListView only binds visible rows (long chats stay smooth).
-    #[derive(Clone)]
-    struct TranscriptItem {
-        message: ChatMessage,
-        assistant_name: String,
-        is_last_assistant: bool,
-    }
-    let message_store = gio::ListStore::new::<glib::BoxedAnyObject>();
+    // Transcript rows are plain widgets in a Box. It was a GtkListView until
+    // 8 Dec 2026: a ListView is itself a GtkScrollable, so nesting it inside the
+    // transcript ScrolledWindow left the outer adjustment stale whenever a reply
+    // grew the list — the newest message stayed below the fold and the owner had
+    // to scroll by hand. A Box has no adjustment of its own, so the ScrolledWindow
+    // is the only scroller and follow-the-bottom holds on every append.
     let regenerate_slot_for_factory: Rc<RefCell<Option<Rc<dyn Fn()>>>> =
         Rc::new(RefCell::new(None));
-    let factory = gtk::SignalListItemFactory::new();
-    factory.connect_setup(move |_, obj| {
-        let list_item = obj
-            .downcast_ref::<gtk::ListItem>()
-            .expect("ListItem");
-        let placeholder = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        placeholder.set_hexpand(true);
-        list_item.set_child(Some(&placeholder));
-    });
-    {
+    let message_list = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    message_list.add_css_class("centurion-chat-transcript-list");
+    message_list.set_margin_start(8);
+    message_list.set_margin_end(8);
+    message_list.set_margin_top(4);
+    message_list.set_margin_bottom(8);
+    message_list.set_hexpand(true);
+    message_list.set_vexpand(false);
+    message_list.set_valign(gtk::Align::Start);
+    message_list.set_visible(false);
+
+    // One row builder for both the full rebuild and the incremental append.
+    let make_transcript_row: Rc<dyn Fn(&ChatMessage, bool) -> gtk::Widget> = {
         let regenerate_slot_for_factory = regenerate_slot_for_factory.clone();
-        factory.connect_bind(move |_, obj| {
-            let list_item = obj
-                .downcast_ref::<gtk::ListItem>()
-                .expect("ListItem");
-            let Some(item) = list_item.item() else {
-                return;
-            };
-            let Ok(boxed) = item.downcast::<glib::BoxedAnyObject>() else {
-                return;
-            };
-            let data = boxed.borrow::<TranscriptItem>();
-            let actions = if data.message.role == ChatRole::Assistant
-                && data.message.activity.is_none()
+        let assistant_name = assistant_name.clone();
+        Rc::new(move |message: &ChatMessage, is_last_assistant: bool| -> gtk::Widget {
+            let actions = if message.role == ChatRole::Assistant
+                && message.activity.is_none()
             {
                 Some(MessageRowActions {
-                    on_regenerate: if data.is_last_assistant {
+                    on_regenerate: if is_last_assistant {
                         regenerate_slot_for_factory.borrow().clone()
                     } else {
                         None
@@ -4418,37 +4439,15 @@ pub fn build() -> (gtk::Box, ChatHandle) {
             } else {
                 None
             };
-            let row = message_row(&data.message, &data.assistant_name, actions);
-            // message_row returns ListBoxRow — unwrap its child for ListView.
+            let row = message_row(message, &assistant_name.borrow(), actions);
+            // message_row returns a ListBoxRow — take its child, the row adds nothing.
             let child = row.child();
             row.set_child(None::<&gtk::Widget>);
-            let Some(inner) = child else {
-                return;
-            };
-            let host = list_item
-                .child()
-                .and_then(|w| w.downcast::<gtk::Box>().ok());
-            if let Some(host) = host {
-                while let Some(c) = host.first_child() {
-                    host.remove(&c);
-                }
-                host.append(&inner);
-            } else {
-                list_item.set_child(Some(&inner));
-            }
-        });
-    }
-    let selection = gtk::NoSelection::new(Some(message_store.clone()));
-    let message_list = gtk::ListView::new(Some(selection), Some(factory));
-    message_list.add_css_class("centurion-chat-transcript-list");
-    message_list.set_margin_start(8);
-    message_list.set_margin_end(8);
-    message_list.set_margin_top(4);
-    message_list.set_margin_bottom(8);
-    message_list.set_hexpand(true);
-    message_list.set_vexpand(false);
-    message_list.set_visible(false);
-    let message_store = message_store;
+            child.unwrap_or_else(|| {
+                gtk::Box::new(gtk::Orientation::Vertical, 0).upcast::<gtk::Widget>()
+            })
+        })
+    };
 
     // Live reply draft — iPhone streamingDraftRow. Tokens land here; thinking does not.
     let streaming_draft = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -5483,7 +5482,7 @@ pub fn build() -> (gtk::Box, ChatHandle) {
     let showing_empty_placeholder = Rc::new(Cell::new(false));
 
     let rebuild_messages: Rc<dyn Fn()> = Rc::new({
-        let message_store = message_store.clone();
+        let make_transcript_row = make_transcript_row.clone();
         let messages = messages.clone();
         let message_scroll = message_scroll.clone();
         let assistant_name = assistant_name.clone();
@@ -5498,7 +5497,9 @@ pub fn build() -> (gtk::Box, ChatHandle) {
         move || {
             let name = assistant_name.borrow().clone();
             title.set_label(&format!("Chat with {name}"));
-            message_store.remove_all();
+            while let Some(child) = message_list.first_child() {
+                message_list.remove(&child);
+            }
             let msgs = messages.borrow();
             if msgs.is_empty() {
                 empty_hero.set_visible(true);
@@ -5514,12 +5515,8 @@ pub fn build() -> (gtk::Box, ChatHandle) {
                     .iter()
                     .rposition(|m| m.role == ChatRole::Assistant && m.activity.is_none());
                 for (idx, message) in msgs.iter().enumerate() {
-                    let item = TranscriptItem {
-                        message: message.clone(),
-                        assistant_name: name.clone(),
-                        is_last_assistant: Some(idx) == last_assistant_idx,
-                    };
-                    message_store.append(&glib::BoxedAnyObject::new(item));
+                    let row = make_transcript_row(message, Some(idx) == last_assistant_idx);
+                    message_list.append(&row);
                 }
                 rendered_count.set(msgs.len());
                 showing_empty_placeholder.set(false);
@@ -5534,7 +5531,7 @@ pub fn build() -> (gtk::Box, ChatHandle) {
 
     // Append newly pushed messages without tearing down the whole ListBox.
     let sync_messages: Rc<dyn Fn()> = Rc::new({
-        let message_store = message_store.clone();
+        let make_transcript_row = make_transcript_row.clone();
         let messages = messages.clone();
         let message_scroll = message_scroll.clone();
         let assistant_name = assistant_name.clone();
@@ -5560,28 +5557,23 @@ pub fn build() -> (gtk::Box, ChatHandle) {
             }
             // Re-flag last assistant for regenerate affordance.
             if already > 0 {
-                message_store.remove_all();
+                while let Some(child) = message_list.first_child() {
+                    message_list.remove(&child);
+                }
                 let last_assistant_idx = msgs
                     .iter()
                     .rposition(|m| m.role == ChatRole::Assistant && m.activity.is_none());
                 for (idx, message) in msgs.iter().enumerate() {
-                    let item = TranscriptItem {
-                        message: message.clone(),
-                        assistant_name: name.clone(),
-                        is_last_assistant: Some(idx) == last_assistant_idx,
-                    };
-                    message_store.append(&glib::BoxedAnyObject::new(item));
+                    let row = make_transcript_row(message, Some(idx) == last_assistant_idx);
+                    message_list.append(&row);
                 }
             } else {
                 for (idx, message) in msgs.iter().enumerate().skip(already) {
-                    let item = TranscriptItem {
-                        message: message.clone(),
-                        assistant_name: name.clone(),
-                        is_last_assistant: idx + 1 == n
-                            && message.role == ChatRole::Assistant
-                            && message.activity.is_none(),
-                    };
-                    message_store.append(&glib::BoxedAnyObject::new(item));
+                    let is_last_assistant = idx + 1 == n
+                        && message.role == ChatRole::Assistant
+                        && message.activity.is_none();
+                    let row = make_transcript_row(message, is_last_assistant);
+                    message_list.append(&row);
                 }
             }
             rendered_count.set(n);

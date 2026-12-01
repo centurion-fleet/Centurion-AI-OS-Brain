@@ -1288,7 +1288,7 @@ The Brain here is the product; the phone is the remote.",
         settings.append(&settings_attention_banner);
 
         // Shared map with iPhone You: You → Your Sovereign → Connect → This Brain →
-        // Collaborations → Family & friends → Privacy & Trust → Help & about.
+        // Family & friends → Connect → This Brain → Privacy & Trust → Help & about.
         // Smooth Transfer (Get Brain) installs have no checkout to update or
         // rebuild from — updates arrive via the portal. Keep the row (it shows
         // the installed version) but drop the Check/Rebuild controls.
@@ -1464,10 +1464,6 @@ The Brain here is the product; the phone is the remote.",
         sovereign_group.add(&memory_horizon_row);
         settings.append(&you_group);
 
-        let collaborations_group = adw::PreferencesGroup::builder()
-            .title("Collaborations")
-            .description("Boards on this Brain, and linking to another Centurion over your network")
-            .build();
         let family_group = adw::PreferencesGroup::builder()
             .title("Family &amp; friends")
             .description("Nominate family and track colleague referrals")
@@ -1656,19 +1652,6 @@ The Brain here is the product; the phone is the remote.",
         ops_button.set_valign(gtk::Align::Center);
         ops_row.add_suffix(&ops_button);
         this_brain_group.add(&ops_row);
-        let collab_connect_row = adw::ActionRow::builder()
-            .title("Collaborations")
-            .subtitle(
-                "The instrument: what has been struck, what is in hand and by whom, and what is waiting on you. Open it to decide; boards, pairing and invite are one tap inside.",
-            )
-            .build();
-        collab_connect_row.add_prefix(&gtk::Image::from_icon_name("system-users-symbolic"));
-        let collab_connect_button = gtk::Button::with_label("Open");
-        collab_connect_button.add_css_class("suggested-action");
-        collab_connect_button.set_valign(gtk::Align::Center);
-        collab_connect_row.add_suffix(&collab_connect_button);
-        collaborations_group.add(&collab_connect_row);
-
         let help_group = adw::PreferencesGroup::builder()
             .title("Help &amp; about")
             .description("Health checks, support codes, and Talk to Adrian")
@@ -1781,11 +1764,6 @@ The Brain here is the product; the phone is the remote.",
             "Thinking, memory, reporting",
             "preferences-system-symbolic",
         );
-        let collab_link = you_hub_link(
-            "Collaborations",
-            "Shared work boards on this Brain",
-            "system-users-symbolic",
-        );
         let family_hub_row = you_hub_link(
             "Family &amp; friends",
             "Nominate family and track colleague referrals",
@@ -1813,7 +1791,6 @@ The Brain here is the product; the phone is the remote.",
             "dialog-information-symbolic",
         );
         hub_menu.add(&sovereign_link);
-        hub_menu.add(&collab_link);
         hub_menu.add(&family_hub_row);
         hub_menu.add(&connect_link);
         hub_menu.add(&this_brain_link);
@@ -1830,8 +1807,6 @@ The Brain here is the product; the phone is the remote.",
         let this_brain_page = you_page_box();
         this_brain_page.append(&this_brain_group);
         this_brain_page.append(&gateway_platform_list);
-        let collab_page = you_page_box();
-        collab_page.append(&collaborations_group);
         let family_page = you_page_box();
         family_page.append(&family_group);
         let privacy_page = you_page_box();
@@ -1851,12 +1826,6 @@ The Brain here is the product; the phone is the remote.",
             "Your Sovereign",
             "sovereign",
             &sovereign_page,
-            true,
-        ));
-        you_nav.add(&you_scroll_page(
-            "Collaborations",
-            "collaborations",
-            &collab_page,
             true,
         ));
         you_nav.add(&you_scroll_page(
@@ -1880,7 +1849,6 @@ The Brain here is the product; the phone is the remote.",
         ));
         you_nav.add(&you_scroll_page("Help & about", "help", &help_page, true));
         bind_you_link(&sovereign_link, &you_nav, "sovereign");
-        bind_you_link(&collab_link, &you_nav, "collaborations");
         bind_you_link(&family_hub_row, &you_nav, "family");
         bind_you_link(&connect_link, &you_nav, "connect");
         bind_you_link(&this_brain_link, &you_nav, "this-brain");
@@ -1906,8 +1874,6 @@ The Brain here is the product; the phone is the remote.",
 
         let attention_sink: Rc<RefCell<Rc<dyn Fn(u32)>>> =
             Rc::new(RefCell::new(Rc::new(|_: u32| {})));
-        let collab_attention_sink: Rc<RefCell<Rc<dyn Fn(u32)>>> =
-            Rc::new(RefCell::new(Rc::new(|_: u32| {})));
         let (home, home_handle) = {
             let attention_sink_for_hooks = attention_sink.clone();
             let stack_for_discuss = stack.clone();
@@ -1930,31 +1896,12 @@ The Brain here is the product; the phone is the remote.",
             })
         };
 
-        let (collab, collab_handle) = {
-            let collab_attention_sink = collab_attention_sink.clone();
-            let stack_for_discuss = stack.clone();
-            let chat_for_discuss = chat_handle.clone();
-            crate::mission_deck_page::build_collab(crate::home_page::HomeHooks {
-                on_ask_about: Rc::new(
-                    move |topic: crate::discuss::DiscussTopic, kickoff: String| {
-                        stack_for_discuss.set_visible_child_name("chat");
-                        chat_for_discuss.seed_discuss_topic(topic, &kickoff);
-                    },
-                ),
-                on_attention_changed: Rc::new(move |n: u32| {
-                    (collab_attention_sink.borrow())(n);
-                }),
-            })
-        };
-
         stack.add_titled(&chat, Some("chat"), "Chat");
         stack.add_titled(&home, Some("missions"), "Stillpoint");
-        stack.add_titled(&collab, Some("collab"), "Conjunction");
         stack.add_titled(&settings_scroll, Some("settings"), "You");
         stack.set_visible_child_name("missions");
         chat.set_vexpand(true);
         home.set_vexpand(true);
-        collab.set_vexpand(true);
         settings_scroll.set_vexpand(true);
         settings_scroll.set_hexpand(true);
 
@@ -1963,7 +1910,6 @@ The Brain here is the product; the phone is the remote.",
             &[
                 ("chat", "Chat"),
                 ("missions", "Stillpoint"),
-                ("collab", "Conjunction"),
                 ("settings", "You"),
             ],
         );
@@ -2014,18 +1960,6 @@ The Brain here is the product; the phone is the remote.",
                     tab_badges_ui.set_badge("missions", Some(&n.to_string()));
                 } else {
                     tab_badges_ui.set_badge("missions", None);
-                }
-            }) as Rc<dyn Fn()>
-        };
-        let refresh_collab_badge = {
-            let tab_badges_ui = tab_badges_ui.clone();
-            let collab_handle = collab_handle.clone();
-            Rc::new(move || {
-                let n = collab_handle.attention_count();
-                if n > 0 {
-                    tab_badges_ui.set_badge("collab", Some(&n.to_string()));
-                } else {
-                    tab_badges_ui.set_badge("collab", None);
                 }
             }) as Rc<dyn Fn()>
         };
@@ -2085,12 +2019,10 @@ The Brain here is the product; the phone is the remote.",
         };
         let refresh_stack_badges = {
             let refresh_home_badge = refresh_home_badge.clone();
-            let refresh_collab_badge = refresh_collab_badge.clone();
             let refresh_settings_badge = refresh_settings_badge.clone();
             let refresh_chat_badge = refresh_chat_badge.clone();
             Rc::new(move || {
                 refresh_home_badge();
-                refresh_collab_badge();
                 refresh_settings_badge();
                 refresh_chat_badge();
             }) as Rc<dyn Fn()>
@@ -2099,12 +2031,6 @@ The Brain here is the product; the phone is the remote.",
             let refresh_home_badge = refresh_home_badge.clone();
             Rc::new(move |_n: u32| {
                 refresh_home_badge();
-            })
-        };
-        *collab_attention_sink.borrow_mut() = {
-            let refresh_collab_badge = refresh_collab_badge.clone();
-            Rc::new(move |_n: u32| {
-                refresh_collab_badge();
             })
         };
         chat_handle.set_on_attention_changed({
@@ -2167,10 +2093,8 @@ The Brain here is the product; the phone is the remote.",
         let tab_refresh_list = device_list.clone();
         let tab_devices_fp = devices_fp.clone();
         let tab_home_badge = refresh_home_badge.clone();
-        let tab_collab_badge = refresh_collab_badge.clone();
         let tab_chat_badge = refresh_chat_badge.clone();
         let tab_home_handle = home_handle.clone();
-        let tab_collab_handle = collab_handle.clone();
         let tab_settings_rows = settings_rows.clone();
         stack.connect_visible_child_name_notify(move |stack| {
             if stack.visible_child_name().as_deref() == Some("settings") {
@@ -2179,21 +2103,14 @@ The Brain here is the product; the phone is the remote.",
                 refresh_settings_rows_async(&tab_settings_rows, true);
             }
             let missions_visible = stack.visible_child_name().as_deref() == Some("missions");
-            let collab_visible = stack.visible_child_name().as_deref() == Some("collab");
             tab_home_handle.notify_tab_visible(missions_visible);
-            tab_collab_handle.notify_tab_visible(collab_visible);
             if missions_visible {
                 tab_home_handle.refresh();
             }
-            if collab_visible {
-                tab_collab_handle.refresh();
-            }
             tab_home_badge();
-            tab_collab_badge();
             tab_chat_badge();
         });
         home_handle.notify_tab_visible(false);
-        collab_handle.notify_tab_visible(false);
 
         let switcher = tab_bar;
         let header = adw::HeaderBar::new();
@@ -2360,12 +2277,6 @@ The Brain here is the product; the phone is the remote.",
         ops_button.connect_clicked({
             let window = window.clone();
             move |_| show_ops_glance_dialog(&window)
-        });
-        collab_connect_button.connect_clicked({
-            let stack = stack.clone();
-            move |_| {
-                stack.set_visible_child_name("collab");
-            }
         });
         pairing_settings_row.connect_activated({
             let window = window.clone();

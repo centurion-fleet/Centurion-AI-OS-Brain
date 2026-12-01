@@ -2,17 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stillpoint</title>
 <style>
 /* ============================================================
-   CONJUNCTION · field 03
-   Discipline: three signals, one accent, and the accent always
-   carries a SHAPE as well as a colour — so it survives greyscale,
-   colour-blindness and a phone screen at arm's length.
-     BRONZE (matte, engraved) = one Centurion
-     STEEL  (matte, engraved) = the other Centurion
-     AMBER  (hot, and never a plain dot) = the human. Reserved.
-   Type scale is deliberately 5 steps, no more.
+   STILLPOINT · operator view (redesigned 30 Oct 2026)
+   Same discipline as Conjunction: three signals, one accent, and
+   the accent always carries a SHAPE as well as a colour.
+     BRONZE (matte, engraved) = this Centurion's record
+     STEEL  (matte, engraved) = record held elsewhere / read-only
+     AMBER  (hot, never a plain dot) = the human. Reserved for
+            anything that is genuinely waiting on the owner.
+   Layout: counts, two trend charts, the board, the skill list.
+   The orbital dial is gone by the owner's direction — the charts
+   carry the same story as something you can read a direction in.
    ============================================================ */
 :root{
   --void:#0A0B0D; --plate:#14161C; --plate-hi:#1C1F27;
@@ -26,8 +29,6 @@
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-/* The product's own typefaces, self-hosted beside the page — no network, no
-   CDN, and the same voice the rest of the Brain speaks in. */
 @font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;
   font-display:swap;src:url("/fonts/conjunction-serif-400.woff2") format("woff2")}
 @font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400;
@@ -45,217 +46,148 @@ body{
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;opacity:.045;
   mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/></filter><rect width='260' height='260' filter='url(%23n)' opacity='.6'/></svg>");}
-.wrap{max-width:1500px;margin:0 auto;padding:60px 64px 84px;position:relative;z-index:2}
+.wrap{max-width:1500px;margin:0 auto;padding:56px 64px 84px;position:relative;z-index:2}
 
 /* ---------------- masthead ---------------- */
-.mast{display:flex;align-items:flex-end;justify-content:space-between;gap:48px;margin-bottom:46px}
-.eyebrow{font-size:11px;letter-spacing:.44em;text-transform:uppercase;color:var(--faint);margin-bottom:16px}
-h1{font-family:var(--serif);font-size:62px;line-height:.96;font-weight:400;letter-spacing:.13em;text-transform:uppercase}
-h1 em{font-style:normal;color:var(--bronze-lt)}
-.sub{margin-top:20px;font-size:14.5px;color:var(--dim);max-width:56ch;line-height:1.72}
+.mast{display:flex;align-items:flex-end;justify-content:space-between;gap:48px;margin-bottom:34px;flex-wrap:wrap}
+.eyebrow{font-size:11px;letter-spacing:.44em;text-transform:uppercase;color:var(--faint);margin-bottom:14px}
+h1{font-family:var(--serif);font-size:58px;line-height:.96;font-weight:400;letter-spacing:.13em;text-transform:uppercase}
+.sub{margin-top:16px;font-size:14px;color:var(--dim);max-width:62ch;line-height:1.7}
 .stamp{text-align:right;font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--faint);line-height:2.1;white-space:nowrap}
 .stamp b{color:var(--dim);font-weight:400}
 
-/* ---------------- legend: glyph first, word second ---------------- */
-.legend{display:flex;align-items:center;gap:40px;flex-wrap:wrap;border-top:1px solid var(--hair);
-  border-bottom:1px solid var(--hair);padding:20px 0;margin-bottom:60px}
-.key{display:flex;align-items:center;gap:12px;font-size:12px;letter-spacing:.14em;
-  text-transform:uppercase;color:var(--dim)}
-.key.amber{color:var(--amber)}
-.key.amber b{color:var(--amber);font-weight:600}
-
-/* ---------------- instrument ---------------- */
-#orrery{width:100%;height:auto;display:block;max-width:1040px;margin:0 auto}
-.caption{text-align:center;font-size:11.5px;letter-spacing:.3em;text-transform:uppercase;
-  color:var(--faint);margin:6px 0 40px}
-
-/* ---------------- readout ---------------- */
-.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;max-width:1040px;margin:0 auto 60px;
-  border:1px solid var(--hair);border-radius:3px;overflow:hidden;background:var(--hair)}
-.cell{background:linear-gradient(180deg,var(--plate-hi),var(--plate));padding:30px 34px 28px}
-.cell .n{font-family:var(--serif);font-size:54px;line-height:1;letter-spacing:.01em}
-.cell .l{margin-top:14px;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--faint)}
+/* ---------------- counts ---------------- */
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border:1px solid var(--hair);
+  border-radius:3px;overflow:hidden;background:var(--hair);margin-bottom:26px}
+.cell{background:linear-gradient(180deg,var(--plate-hi),var(--plate));padding:24px 30px 22px}
+.cell .n{font-family:var(--serif);font-size:46px;line-height:1}
+.cell .l{margin-top:11px;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--faint)}
 .cell.a .n{color:var(--bronze-lt)} .cell.b .n{color:var(--steel-lt)} .cell.c .n{color:var(--amber-hi)}
 .cell.c{box-shadow:inset 0 2px 0 rgba(255,180,84,.5)}
+.cell .s{margin-top:7px;font-size:11.5px;color:var(--faint);letter-spacing:.04em}
 
-/* ---------------- registers ---------------- */
-.registers{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-bottom:60px}
+/* ---------------- plate ---------------- */
 .plate{background:linear-gradient(180deg,var(--plate-hi) 0%,var(--plate) 64%);border:1px solid var(--hair);
-  border-radius:3px;padding:34px 32px 36px;
+  border-radius:3px;padding:26px 26px 28px;
   box-shadow:0 22px 44px -30px rgba(0,0,0,.95),inset 0 1px 0 rgba(240,234,224,.05)}
-.plate.side{grid-column:1/-1}
-.plate h2{font-size:11px;letter-spacing:.36em;text-transform:uppercase;font-weight:600;color:var(--dim);
-  display:flex;align-items:baseline;gap:14px;margin-bottom:10px}
-.plate h2 .count{font-family:var(--serif);font-size:24px;letter-spacing:0;color:var(--engrave)}
-.plate .note{font-size:12.5px;color:var(--faint);margin-bottom:30px;line-height:1.62;max-width:52ch}
+.plate h2{font-size:11px;letter-spacing:.34em;text-transform:uppercase;font-weight:600;color:var(--dim);
+  display:flex;align-items:baseline;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.plate h2 .count{font-family:var(--serif);font-size:22px;letter-spacing:0;color:var(--engrave)}
+.plate .note{font-size:12px;color:var(--faint);margin-bottom:18px;line-height:1.6;max-width:60ch}
 
-/* struck — accumulated seals, newest last */
-.seals{display:flex;flex-wrap:wrap;gap:11px;margin-bottom:8px}
-.seal{width:48px;height:48px;border-radius:50%;position:relative;flex:none;
-  background:radial-gradient(circle at 34% 27%, #CEA874 0%, #9A7642 48%, #6B5330 100%);
-  border:1px solid rgba(220,186,128,.4);
-  box-shadow:0 7px 14px -7px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.2)}
-.seal::after{content:"";position:absolute;left:50%;top:50%;width:1.2px;height:19px;
-  background:rgba(18,14,8,.5);transform:translate(-50%,-50%) rotate(28deg)}
-.seal.s{background:radial-gradient(circle at 34% 27%, #B4BAC5 0%, #7C838F 48%, #565C66 100%);
-  border-color:rgba(194,200,210,.34)}
-.seal.last{box-shadow:0 0 0 1px rgba(255,180,84,.5),0 7px 16px -6px rgba(255,180,84,.35),
-  inset 0 1px 0 rgba(255,255,255,.25)}
+/* ---------------- charts ---------------- */
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:26px}
+.chart{width:100%;height:auto;display:block}
+.legendrow{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--faint)}
+.legendrow span{display:flex;align-items:center;gap:7px}
+.swatch{width:16px;height:3px;border-radius:2px;display:inline-block}
 
-/* in hand — two named hands */
-.hands{display:grid;grid-template-columns:1fr;gap:30px}
-.hand{border-top:2px solid var(--hair);padding-top:22px}
-.hand.bronze{border-top-color:var(--bronze)} .hand.steel{border-top-color:var(--steel)}
-.hand .who{display:flex;align-items:center;gap:11px;margin-bottom:22px}
-.hand .who .dot{width:10px;height:10px;border-radius:50%;flex:none}
-.hand.bronze .dot{background:var(--bronze);box-shadow:0 0 14px rgba(176,141,87,.9)}
-.hand.steel .dot{background:var(--steel);box-shadow:0 0 14px rgba(140,147,160,.75)}
-.hand .who .nm{font-size:13px;letter-spacing:.26em;text-transform:uppercase}
-.hand .who .st{margin-left:auto;font-size:10.5px;letter-spacing:.2em;color:var(--faint);text-transform:uppercase}
-.item{display:flex;gap:15px;padding:15px 0;border-bottom:1px solid var(--hair)}
-.item:last-child{border-bottom:0;padding-bottom:0}
-.item .ring{flex:none;margin-top:1px}
-.item .tx{font-size:14.5px;line-height:1.5}
-.item .meta{margin-top:8px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
-.item.stop .tx{color:var(--amber-hi)}
+/* ---------------- delivered ---------------- */
+.delivered{margin-bottom:26px}
+.cdbody{display:grid;grid-template-columns:196px 1fr;gap:26px;align-items:start}
+.cdstats{display:flex;flex-direction:column;border:1px solid var(--hair)}
+.cdstat{padding:14px 16px;border-bottom:1px solid var(--hair)}
+.cdstat:last-child{border-bottom:0}
+.cdstat .n{font-family:var(--mono);font-size:27px;line-height:1;color:var(--steel-lt)}
+.cdstat .l{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);margin-top:7px}
+.cdstat .l.bad{color:#FF9C9C;letter-spacing:.1em;text-transform:none;font-size:11px}
+@media(max-width:760px){.cdbody{grid-template-columns:1fr}}
 
-/* next in sequence */
-.ghost{display:flex;align-items:center;gap:15px;padding:14px 0;border-bottom:1px dashed var(--hair)}
-.ghost:last-child{border-bottom:0}
-.ghost .sq{width:12px;height:12px;border:1.4px solid var(--faint);border-radius:2px;flex:none}
-.ghost .tx{font-size:14px;color:var(--dim)}
-.ghost .seq{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--faint)}
-
-/* ---------- the one panel that may shout ---------- */
-.needs{border:1px solid rgba(255,180,84,.42);border-radius:3px;
-  background:linear-gradient(180deg,rgba(255,180,84,.10),rgba(255,180,84,.025));
-  padding:34px 32px 36px;box-shadow:0 26px 52px -34px rgba(255,180,84,.42)}
-.needs h2{color:var(--amber)} .needs h2 .count{color:var(--amber-hi)}
-.needs .note{color:rgba(255,204,132,.68)}
-.ask{border-top:1px solid rgba(255,180,84,.22);padding:22px 0 20px}
-.ask:first-of-type{border-top:0;padding-top:2px}
-.ask .q{font-size:15.5px;line-height:1.58}
-.ask .ctx{margin-top:10px;font-size:10.5px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase}
-.verbs{display:flex;gap:12px;margin-top:20px;align-items:center}
-.verb{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;padding:11px 20px;border-radius:2px;
-  border:1px solid rgba(255,180,84,.42);color:var(--amber-hi);background:transparent;cursor:pointer}
+/* ---------------- board ---------------- */
+.boardhead{display:flex;align-items:baseline;justify-content:space-between;gap:24px;margin-bottom:14px;flex-wrap:wrap}
+.boardhead h2{font-size:11px;letter-spacing:.34em;text-transform:uppercase;font-weight:600;color:var(--dim)}
+.board{display:grid;grid-template-columns:repeat(5,minmax(210px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
+/* A column of 42 cards must not make the page 11,000px tall — each column
+   scrolls inside itself, header pinned, so the board is one readable band. */
+.col{background:linear-gradient(180deg,rgba(28,31,39,.55),rgba(20,22,28,.55));border:1px solid var(--hair);
+  border-radius:3px;padding:0 12px 14px;max-height:66vh;overflow-y:auto;overscroll-behavior:contain;
+  transition:border-color .15s,background .15s;scrollbar-width:thin;
+  scrollbar-color:rgba(240,234,224,.18) transparent}
+.col::-webkit-scrollbar{width:8px}
+.col::-webkit-scrollbar-thumb{background:rgba(240,234,224,.16);border-radius:4px}
+.col.over{border-color:rgba(255,180,84,.5);background:rgba(255,180,84,.05)}
+.col.mine{box-shadow:inset 0 2px 0 rgba(255,180,84,.42)}
+.colhd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:14px 4px 10px;
+  position:sticky;top:0;z-index:3;background:linear-gradient(180deg,#191C23 72%,rgba(25,28,35,0))}
+.colhd .t{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--dim)}
+.col.mine .colhd .t{color:var(--amber)}
+.colhd .c{font-family:var(--serif);font-size:19px;color:var(--engrave)}
+.cards{display:flex;flex-direction:column;gap:9px}
+.card{background:linear-gradient(180deg,rgba(240,234,224,.045),rgba(240,234,224,.015));
+  border:1px solid var(--hair);border-left:2px solid var(--bronze);border-radius:2px;padding:12px 13px 13px;
+  cursor:grab;transition:border-color .15s,transform .12s}
+.card:hover{border-color:var(--hair-hi)}
+.card.dragging{opacity:.45;transform:scale(.99)}
+.card:focus{outline:none;border-color:rgba(255,180,84,.6);box-shadow:0 0 0 2px rgba(255,180,84,.25)}
+.card .t{font-size:13.5px;line-height:1.42;color:var(--engrave)}
+.card .m{margin-top:7px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);
+  display:flex;gap:10px;flex-wrap:wrap}
+.card .m .age{color:var(--bronze-lt)}
+.card .m .age.stale{color:var(--amber)}
+.card .verbs{display:flex;gap:9px;margin-top:11px;align-items:center;flex-wrap:wrap}
+.verb{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;padding:8px 13px;border-radius:2px;
+  border:1px solid rgba(255,180,84,.42);color:var(--amber-hi);background:transparent;cursor:pointer;font-family:var(--sans)}
 .verb.solid{background:var(--amber);color:var(--amber-dp);border-color:var(--amber);font-weight:600}
-.verb.quiet{border-color:transparent;color:var(--dim);padding:11px 6px}
+.verb.quiet{border-color:transparent;color:var(--dim);padding:8px 4px}
 .verb:hover{background:rgba(255,180,84,.18)}
 .verb.solid:hover{background:var(--amber-hi)}
-.more{margin-top:22px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,204,132,.7)}
-.verdict{margin-left:4px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber-hi)}
+.verb[disabled]{opacity:.35;cursor:default}
+.verdict{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber-hi)}
 .verdict.bad{color:#FF9C9C}
-.notein{width:100%;margin-top:14px;padding:12px 14px;background:rgba(0,0,0,.35);
+.notein{width:100%;margin-top:9px;padding:9px 11px;background:rgba(0,0,0,.35);
   border:1px solid rgba(255,180,84,.34);border-radius:2px;color:var(--engrave);
-  font-family:var(--sans);font-size:13.5px;outline:none}
+  font-family:var(--sans);font-size:12.5px;outline:none}
 .notein::placeholder{color:var(--faint)}
-.ask.decided{opacity:.5}
-.ask.decided .verb{display:none}
-.ask .ctx.req{color:var(--bronze-lt)}
-.thread{margin-top:14px;border-left:1px solid var(--hair);padding-left:14px}
-.cmt{display:block;margin:8px 0;font-size:12.5px;line-height:1.55;color:var(--dim)}
-.cmt .who{color:var(--bronze-lt);letter-spacing:.16em;text-transform:uppercase;font-size:10.5px;margin-right:8px}
-.cmt .when{color:var(--faint);font-family:var(--mono);font-size:10px;letter-spacing:.1em;margin-right:8px}
-.cmt .bd{display:block;margin-top:3px}
-button.verb{font:inherit}
-button.verb[disabled]{opacity:.35;cursor:default}
+.card.decided{opacity:.5}
+.card.decided .verbs{display:none}
+.cmt{display:block;margin:6px 0;font-size:11.5px;line-height:1.5;color:var(--dim)}
+.cmt .who{color:var(--bronze-lt);letter-spacing:.14em;text-transform:uppercase;font-size:10px;margin-right:6px}
+.empty{font-size:12px;color:var(--faint);padding:6px 4px;line-height:1.6}
+.empty.bad{color:#FF9C9C}
+#asof.bad{color:#FF9C9C}
+#asof.bad b{color:#FF9C9C}
 
-/* register */
-.ledger svg{width:100%;height:170px;display:block}
-.ledger .axis{display:flex;justify-content:space-between;margin-top:14px;font-family:var(--mono);
-  font-size:10.5px;letter-spacing:.16em;color:var(--faint)}
-
-footer{border-top:1px solid var(--hair);margin-top:40px;padding-top:26px;display:flex;
-  justify-content:space-between;flex-wrap:wrap;gap:14px 30px;font-size:11px;
-  letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
-.proto{font-family:var(--mono);letter-spacing:.14em}
-.door{margin-top:10px}
-.door a,.item a{color:var(--bronze-lt);text-decoration:none;
-  border-bottom:1px solid rgba(220,186,128,.4);padding-bottom:1px;letter-spacing:.16em}
-.door a:hover,.item a:hover{color:#F0D9AC;border-bottom-color:#F0D9AC}
-
-/* ---------- one record, two views ----------
-   Every mark on this page is a door to its own item. It carries an accessible
-   name, a <title> for screen readers, and data attributes holding the record's
-   own words; hovering, tabbing or tapping it names the item and lights the
-   matching row below — and the reverse. Nothing is anonymous. */
-#tip{position:fixed;z-index:60;max-width:340px;pointer-events:none;opacity:0;transition:opacity .12s;
-  background:linear-gradient(180deg,#1C1F27,#14161C);border:1px solid rgba(255,180,84,.5);border-radius:3px;
-  padding:12px 15px;box-shadow:0 22px 44px -20px rgba(0,0,0,.95);font-size:12.5px;line-height:1.55;color:var(--engrave)}
+/* ---------------- skills ---------------- */
+.skills{margin-top:26px}
+.skbar{display:flex;gap:14px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.search{flex:1;min-width:200px;padding:11px 14px;background:rgba(0,0,0,.35);border:1px solid var(--hair-hi);
+  border-radius:2px;color:var(--engrave);font-family:var(--sans);font-size:13px;outline:none}
+.search::placeholder{color:var(--faint)}
+.search:focus{border-color:rgba(255,180,84,.5)}
+.skcount{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--faint);white-space:nowrap}
+.skgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.sk{display:flex;align-items:baseline;gap:9px;padding:9px 12px;border:1px solid var(--hair);border-radius:2px;
+  background:rgba(240,234,224,.02);font-size:12.5px;color:var(--dim);overflow:hidden}
+.sk .nm{color:var(--engrave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk .cat{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-left:auto;white-space:nowrap}
+.sk .tb{width:5px;height:5px;border-radius:50%;background:var(--bronze);flex:none}
+.sk .tb.nt{background:rgba(240,234,224,.2)}
+.more{text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);padding:16px 0 4px}
+footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--hair);font-size:11px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--faint);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer a{color:var(--dim);text-decoration:none;border-bottom:1px solid var(--hair-hi)}
+#tip{position:fixed;z-index:40;max-width:320px;padding:12px 14px;border-radius:3px;
+  background:rgba(12,13,16,.97);border:1px solid var(--hair-hi);box-shadow:0 18px 40px -20px #000;
+  font-size:12px;line-height:1.5;color:var(--dim);opacity:0;pointer-events:none;transition:opacity .12s}
 #tip.on{opacity:1}
-#tip .tt{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--amber-hi);margin-bottom:6px}
-#tip .td{margin-top:7px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
-.mark{cursor:pointer;outline:none}
-svg .mark:focus,svg .mark.hot{filter:drop-shadow(0 0 7px rgba(255,204,132,.95))}
-.seal{cursor:pointer;outline:none}
-.seal:focus,.seal.hot{box-shadow:0 0 0 3px rgba(255,180,84,.6),0 7px 16px -6px rgba(255,180,84,.5),
-  inset 0 1px 0 rgba(255,255,255,.25)}
-.reglist{margin-top:20px;border-top:1px solid var(--hair)}
-.regrow{display:flex;gap:12px;align-items:flex-start;padding:9px 2px;border-bottom:1px solid var(--hair);
-  cursor:pointer;font-size:13px;line-height:1.45;color:var(--dim);outline:none}
-.regrow:last-child{border-bottom:0}
-.regrow:focus,.regrow.hot{background:rgba(255,180,84,.08);color:var(--engrave)}
-.regrow .mdot{flex:none;width:13px;height:13px;margin-top:3px}
-.regrow .mtx{flex:1}
-.regrow .mmeta{flex:none;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);
-  white-space:nowrap;padding-top:2px}
-.legend.has-marks{margin-bottom:0;border-bottom:0}
-.legend.marks{margin-top:0;margin-bottom:56px;padding:18px 0;gap:30px}
-.legend.marks .key{font-size:11px;letter-spacing:.1em}
-.fbnote{margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,180,84,.22);
-  font-size:11.5px;line-height:1.7;color:rgba(255,204,132,.72)}
-@keyframes rise{from{opacity:0;transform:scale(.972)}to{opacity:1;transform:scale(1)}}
-@keyframes flare{0%,42%{opacity:0}100%{opacity:1}}
-@keyframes breathe{0%,100%{opacity:.14}50%{opacity:.38}}
-@keyframes drift{from{transform:rotate(-2.2deg)}to{transform:rotate(0deg)}}
-.instrument-in{animation:rise 1.15s cubic-bezier(.22,.8,.24,1) both;transform-origin:520px 340px}
-.ring-in{animation:drift 2.2s cubic-bezier(.16,.9,.2,1) both;transform-origin:520px 340px}
-.flare{animation:flare 2s ease-out both}
-.halo{animation:breathe 3.6s ease-in-out infinite}
-/* ---------- the orbits ----------
-   Added 3 Oct 2026 at the owner's direction, superseding the earlier "no ambient
-   animation" and "one ring that does not turn" decisions. The two instrument pages
-   now share one language: Stillpoint turns too.
-   The ring that carries the work turns one way; the sealed work accumulating along
-   the lower arc turns the other. Everything that is a FIXED FRAME — the register
-   marks, the still centre, the purpose, the labels — does not turn. Slow enough
-   that any single frame still reads; motion at all is the proof that this is a live
-   reading and not a still. The global reduced-motion rule below stops both. */
-.orbit{transform-origin:520px 340px}
-.orbit-a{animation:spin-cw 190s linear infinite}
-.orbit-b{animation:spin-ccw 230s linear infinite}
-@keyframes spin-cw{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-@keyframes spin-ccw{from{transform:rotate(0deg)}to{transform:rotate(-360deg)}}
-/* ---------- the thought stream ----------
-   Newest first. Every recorded move this Centurion makes, in the work's own words.
-   A row that arrives while the page is open lights once, then settles — so a glance
-   tells you whether anything has happened. */
-.stream{display:flex;flex-direction:column;max-height:460px;overflow:auto;
-  border-top:1px solid var(--hair);scrollbar-width:thin}
-.srow{display:flex;gap:14px;align-items:baseline;padding:11px 4px;border-bottom:1px solid var(--hair);
-  font-size:13.5px;line-height:1.5}
-.srow:last-child{border-bottom:0}
-.srow .sglyph{flex:none;width:15px;text-align:center;color:var(--faint);font-size:14px}
-.srow.a .sglyph{color:var(--bronze-lt)}
-.srow .swrap{flex:1;min-width:0}
-.srow .swho{font-size:10px;letter-spacing:.2em;text-transform:uppercase;margin-right:9px}
-.srow.a .swho{color:var(--bronze-lt)}
-.srow .stx{color:var(--dim)}
-.srow .sdet{display:block;margin-top:5px;font-size:11.5px;line-height:1.55;color:var(--faint)}
-.srow .swhen{flex:none;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--faint);
-  white-space:nowrap;padding-top:2px}
-.srow.fresh{animation:rise .55s cubic-bezier(.22,.8,.24,1) both;
-  background:linear-gradient(90deg,rgba(255,180,84,.10),transparent 70%)}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}
-@media (max-width:720px){
-  footer{flex-direction:column;gap:12px;align-items:flex-start}
-  .proto{letter-spacing:.1em}
+#tip .tt{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin-bottom:5px}
+#tip .td{margin-top:5px;color:var(--faint)}
+
+@media (max-width:1100px){
+  .charts{grid-template-columns:1fr}
+  .board{grid-template-columns:repeat(5,minmax(220px,1fr))}
 }
-@media (max-width:1240px){
-  .registers{grid-template-columns:1fr}.wrap{padding:36px 26px 56px}h1{font-size:40px}
-  .hands{grid-template-columns:1fr}.readout{grid-template-columns:1fr}
+@media (max-width:760px){
+  .wrap{padding:34px 18px 60px}
+  h1{font-size:38px}
+  .counts{grid-template-columns:1fr}
+  .mast{gap:18px}
+  .stamp{text-align:left}
+  .board{grid-template-columns:1fr;overflow:visible}
+  .col{min-height:0;max-height:none;overflow:visible}
 }
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -264,138 +196,101 @@ svg .mark:focus,svg .mark.hot{filter:drop-shadow(0 0 7px rgba(255,204,132,.95))}
   <div class="mast">
     <div>
       <div class="eyebrow">One Centurion · one purpose</div>
-      <h1>Still<em>point</em></h1>
-      <p class="sub">One mind, on your own machine, working your own life — and one human holding
-      the decisions. This is the state of that alignment: what has been struck, what is on your
-      purpose, what is in hand, what comes next, and what is waiting on you.</p>
+      <h1>Stillpoint</h1>
+      <div class="sub">Your own work, as a thing you can move. What was struck, what is in hand,
+        what is waiting on you, how those numbers have moved week by week, and what this Centurion
+        has learned to do.</div>
     </div>
     <div class="stamp">
-      <div id="stamp-align">ALIGNED <b>·</b></div>
-      <div id="stamp-state">STATE <b>·</b></div>
-      <div class="proto" id="stamp-field">STILLPOINT · LIVE</div>
-      <div class="door"><a href="/conjunction.html">Conjunction &nbsp;→</a></div>
+      <div><b>STILLPOINT</b> · LIVE</div>
+      <div id="asof">reading the record…</div>
     </div>
   </div>
 
-  <div class="legend has-marks">
-    <span class="key"><svg width="22" height="22"><circle cx="11" cy="11" r="8" fill="#B08D57"/></svg>Struck</span>
-    <span class="key"><svg width="22" height="22"><circle cx="11" cy="11" r="7.2" fill="none" stroke="#B08D57" stroke-width="2.6"/></svg>In hand</span>
-    <span class="key"><svg width="22" height="22"><circle cx="11" cy="11" r="6.6" fill="none" stroke="rgba(240,234,224,.4)" stroke-width="1.4" stroke-dasharray="2.4 3.4"/></svg>Next</span>
-    <span class="key"><svg width="22" height="22"><circle cx="11" cy="11" r="8" fill="none" stroke="#DCBA80" stroke-width="1.4" stroke-dasharray="2.6 3.2"/><circle cx="11" cy="11" r="3" fill="#DCBA80"/></svg>Aligned</span>
-    <span class="key amber"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M11 3 L19 11 L11 19 L3 11 Z" fill="none" stroke="#FFB454" stroke-width="2"/><circle cx="11" cy="11" r="2.4" fill="#FFB454"/></svg><b>Waiting on you</b></span>
-    <span class="key" style="margin-left:auto;color:var(--faint)">One Centurion &nbsp;·&nbsp; one purpose</span>
+  <div class="counts">
+    <div class="cell a"><div class="n" id="c-struck">—</div><div class="l">Struck · delivered</div>
+      <div class="s" id="c-struck-sub"></div></div>
+    <div class="cell b"><div class="n" id="c-hand">—</div><div class="l">In hand now</div>
+      <div class="s" id="c-hand-sub"></div></div>
+    <div class="cell c"><div class="n" id="c-wait">—</div><div class="l">Waiting on you</div>
+      <div class="s" id="c-wait-sub"></div></div>
   </div>
 
-  <div class="legend marks" aria-label="What each mark on the dial and the register means">
-    <span class="key"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="8.2" y="2" width="3.6" height="16" rx="1.8" fill="rgba(220,186,128,.8)"/></svg>Pillar &nbsp;·&nbsp; decided</span>
-    <span class="key"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 2 L18 10 L10 18 L2 10 Z" fill="none" stroke="#FFB454" stroke-width="2"/><circle cx="10" cy="10" r="2.2" fill="#FFB454"/></svg>Diamond &nbsp;·&nbsp; open</span>
-    <span class="key"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.4" fill="none" stroke="#DCBA80" stroke-width="2.6"/><circle cx="10" cy="10" r="2.2" fill="#DCBA80"/></svg>Circle &nbsp;·&nbsp; moving</span>
-    <span class="key amber"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 2 L18 10 L10 18 L2 10 Z" fill="none" stroke="#FFB454" stroke-width="2"/></svg><b>Amber diamond &nbsp;·&nbsp; stopped</b></span>
-    <span class="key"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#B08D57" stroke="rgba(220,186,128,.55)"/></svg>Seal &nbsp;·&nbsp; struck</span>
-    <span class="key" style="margin-left:auto;color:var(--faint)">Hover, tab or tap any mark to be told what it is</span>
+  <div class="charts">
+    <div class="plate">
+      <h2>Completed per week <span class="count" id="ch-done-n">—</span></h2>
+      <div class="note">Items struck in each of the last twelve weeks, from plan completion times.</div>
+      <svg class="chart" id="chart-done" viewBox="0 0 640 240" role="img"
+        aria-label="Line chart: items completed in each of the last twelve weeks"></svg>
+      <div class="legendrow"><span><i class="swatch" style="background:var(--bronze-lt)"></i>struck</span>
+        <span id="done-total"></span></div>
+    </div>
+    <div class="plate">
+      <h2>Waiting on you <span class="count" id="ch-wait-n">—</span></h2>
+      <div class="note">How many items sat open at the end of each week — a rising line means you are the bottleneck.</div>
+      <svg class="chart" id="chart-wait" viewBox="0 0 640 240" role="img"
+        aria-label="Line chart: items waiting on the owner at the end of each of the last twelve weeks"></svg>
+      <div class="legendrow"><span><i class="swatch" style="background:var(--amber)"></i>open at week end</span>
+        <span id="wait-note"></span></div>
+    </div>
   </div>
 
-  <svg id="orrery" viewBox="0 0 1040 660" role="img" aria-label="One ring of work, centred on the still point of your purpose"></svg>
-  <p class="caption" id="caption">reading…</p>
-
-  <div class="readout">
-    <div class="cell a"><div class="n" id="r-struck">·</div><div class="l" id="l-struck">Struck · delivered</div></div>
-    <div class="cell b"><div class="n" id="r-hand">·</div><div class="l" id="l-hand">In hand now</div></div>
-    <div class="cell c"><div class="n" id="r-wait">·</div><div class="l">Waiting on you</div></div>
-  </div>
-
-  <div class="registers">
-
-    <section class="plate">
-      <h2><span class="count" id="c-struck">·</span> Struck</h2>
-      <p class="note">One seal per completed piece of work, struck in the order it was earned.
-      Nothing is sealed on a claim — every one was verified first. Hover, tab or tap a seal to
-      be told which piece of work it is; the list underneath names them all.</p>
-      <div class="seals" id="seals"></div>
-      <div class="reglist" id="strucklist" role="list" aria-label="Struck work, named"></div>
-    </section>
-
-    <section class="plate aligned-plate">
-      <h2><span class="count" id="c-align">·</span> Aligned</h2>
-      <p class="note">The one register Conjunction has no equivalent for. It counts only work the
-      record can tie to your stated purpose — busy is not evidence — and where the record cannot
-      judge, it says so rather than guessing.</p>
-      <div class="aligned" id="aligned"></div>
-    </section>
-
-    <section class="plate">
-      <h2><span class="count" id="c-hand">·</span> In hand</h2>
-      <p class="note">What is moving, at this moment. A circle is moving; a diamond has stopped
-      and is waiting on a person.</p>
-      <div class="hands">
-        <div class="hand bronze">
-          <div class="who"><span class="dot"></span><span class="nm" id="hand-a-name">This Brain</span><span class="st" id="hand-a-state">·</span></div>
-          <div id="items-bronze"></div>
-        </div>
+  <div class="plate delivered">
+    <h2>Centurions delivered <span class="count" id="cd-total">—</span></h2>
+    <div class="note">Machines that left the building, by the week they shipped. Read from the delivery
+      ledger — not from licences issued, and not from orders taken.</div>
+    <div class="cdbody">
+      <div class="cdstats">
+        <div class="cdstat"><div class="n" id="cd-week">—</div><div class="l">this week</div></div>
+        <div class="cdstat"><div class="n" id="cd-30">—</div><div class="l">last 30 days</div></div>
+        <div class="cdstat"><div class="n" id="cd-ytd">—</div><div class="l">this year</div></div>
       </div>
-    </section>
-
-    <section class="needs">
-      <h2><span class="count" id="c-wait">·</span> Waiting on you</h2>
-      <p class="note">Only a human can take these. Everything else continues without them.</p>
-      <div id="asks"></div>
-      <div class="more" id="more"></div>
-      <div class="fbnote">Discuss writes straight to your Centurion's own thread on that item —
-      your Centurion answers in the same thread, and the item stays exactly where it is until you
-      Proceed or Hold. A reply never moves it.</div>
-    </section>
-
-    <section class="plate side">
-      <h2><span class="count" id="c-next">·</span> Next in sequence</h2>
-      <p class="note">Agreed and ordered. This is what moves the counters above.</p>
-      <div class="next" id="next"></div>
-    </section>
+      <div>
+        <svg class="chart" id="chart-cd" viewBox="0 0 640 240" role="img"
+          aria-label="Line chart: Centurion units delivered in each of the last twelve weeks"></svg>
+        <div class="legendrow"><span><i class="swatch" style="background:var(--steel-lt)"></i>delivered
+          per week</span><span id="cd-last"></span></div>
+      </div>
+    </div>
   </div>
 
-  <section class="plate streamplate" aria-label="Thought stream — what your Centurion is doing">
-    <h2><span class="count" id="c-stream">·</span> Live · what it is doing</h2>
-    <p class="note">Every move your Centurion makes, newest first, read from its own record the
-    moment it happens. This is the plain answer to “what is it actually doing” — not a log of
-    plumbing, but the work itself, as it is done.</p>
-    <div class="stream" id="stream" role="log" aria-live="polite" aria-label="Thought stream, newest first"></div>
-  </section>
+  <div class="boardhead">
+    <h2>The board — drag a card, or use ← / → on a focused one</h2>
+    <div class="leg" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)">
+      drop in <b style="color:var(--amber)">in hand</b> = proceed · <b style="color:var(--dim)">held</b> = hold ·
+      <b style="color:var(--dim)">dropped</b> = reject · back to <b style="color:var(--amber)">waiting</b> = changes requested
+    </div>
+  </div>
+  <div class="board" id="board"></div>
 
-  <section class="plate ledger">
-    <h2><span class="count" id="c-reg">·</span> Register of decisions</h2>
-    <p class="note">Every decision taken, earliest at the left. A bronze pillar is decided and
-    closed. A hollow amber diamond is still open — the same mark as above. The list beneath names
-    each one, and lights the matching mark on the dial.</p>
-    <svg id="register" viewBox="0 0 1500 170" role="img" aria-label="Register of decisions"></svg>
-    <div class="axis"><span>11 AUG</span><span>ONE MARK · ONE DECISION</span><span>26 SEP</span></div>
-    <div class="reglist" id="reglist" role="list" aria-label="Register of decisions, named"></div>
-  </section>
+  <div class="plate skills">
+    <h2>Skills this Centurion built <span class="count" id="sk-total">—</span></h2>
+    <div class="note">Every procedure this Centurion has written for itself on this machine. Search it —
+      this is the answer to "what has it learned to do".</div>
+    <div class="skbar">
+      <input class="search" id="sk-q" type="search" placeholder="Search skills — e.g. invoice, licen, telegram" aria-label="Search skills">
+      <span class="skcount" id="sk-count"></span>
+    </div>
+    <div class="skgrid" id="sk-grid"></div>
+    <div class="more" id="sk-more"></div>
+  </div>
 
   <footer>
-    <span>Centurion · one Centurion, one purpose</span>
-    <span class="proto" id="provenance">·</span>
+    <span id="foot-state">Read from this Brain's own record</span>
   </footer>
 </div>
-
-<div id="tip" role="tooltip" aria-hidden="true"></div>
+<div id="tip" role="status"></div>
 
 <script>
-
 /* ============================================================
-   CONJUNCTION — live. Everything on this page is read from this
-   Brain's own record through its bridge. Nothing is illustrative.
+   DATA. One bridge, one record — the same one Conjunction reads.
+   A count we could not read is NOT zero: it is unknown, and the
+   page says so. An empty list and an unreachable record look
+   identical once both are summed, and the owner reads the
+   difference as "I have done nothing".
    ============================================================ */
 const NS="http://www.w3.org/2000/svg";
 const API="/api/bridge";
-
-/* Boards that are this Brain's OWN operating record — division lanes, internal
-   strategy — never appear on this page. Conjunction is the owner's window on
-   their own work; the organisation's own board is not that work. Verified live
-   26 Sep 2026: the org board's cards carry division assignments
-   ("div6-sales — Work the pipeline…"), which is exactly what must not surface
-   in a client demo or on film. Add to this list to hold more back. */
-const INTERNAL_BOARDS=["centurion-org"];
-const boardId=b=>String((b&&(b.id||b.kanban_board_slug))||"").toLowerCase();
-const isInternal=b=>INTERNAL_BOARDS.includes(boardId(b));
 const $=id=>document.getElementById(id);
 function el(n,at){const e=document.createElementNS(NS,n);for(const k in at)e.setAttribute(k,at[k]);return e;}
 async function ask(payload){
@@ -406,619 +301,282 @@ async function ask(payload){
   return j;
 }
 const DAY=86400000;
-function daysSince(iso){const t=Date.parse(iso||"");return isNaN(t)?null:Math.max(0,Math.round((Date.now()-t)/DAY));}
-function shortDate(iso){const t=Date.parse(iso||"");if(isNaN(t))return"";
-  return new Date(t).toLocaleDateString(undefined,{day:"2-digit",month:"short"}).toUpperCase();}
+function daysSince(iso){const t=Date.parse(iso||"");return isNaN(t)?null:Math.max(0,Math.floor((Date.now()-t)/DAY));}
 function cut(s,n){s=String(s||"").replace(/\s+/g," ").trim();return s.length>n?s.slice(0,n-1).trimEnd()+"…":s;}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function shortClock(iso){const t=Date.parse(iso||"");if(isNaN(t))return"";
-  return new Date(t).toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});}
-/* A count we could not read is NOT zero. It is unknown, and the page must say so.
-   An empty list and an unreachable record look identical once both are summed —
-   and the owner reads the difference as "I have done nothing". Mike, 29 Sep 2026:
-   a night's work shown as a screen of zeros. Never again. */
-function num(v){return v==null?"—":v;}
-function setState(msg){$("caption").textContent=msg;}
+function num(v){return v==null||Number.isNaN(v)?"—":v;}
+function age(iso){
+  const d=daysSince(iso);
+  if(d==null) return {t:"",stale:false};
+  return {t:d===0?"today":d+" day"+(d===1?"":"s"),stale:d>=14};
+}
 
-/* ============================================================
-   ONE RECORD, TWO VIEWS.
-   A mark with no name is a smudge. Every mark this page draws —
-   a decision on the dial, a decision on the register, a seal of
-   struck work — is built here, so each one carries:
-     · an accessible name (role=img + aria-label, plus a <title>)
-     · data-row, the key that ties it to its OTHER view
-     · data-tt / data-td, the record's own words for the popup
-   Hover, keyboard focus or tap names it; the matching row (or the
-   matching mark) lights up with it. One item, two places, linked.
-   ============================================================ */
-const MGLYPH={
-  pillar:'<svg viewBox="0 0 14 14" width="13" height="13"><rect x="5.7" y="1" width="2.6" height="12" rx="1.3" fill="rgba(220,186,128,.75)"/></svg>',
-  diamond:'<svg viewBox="0 0 14 14" width="13" height="13"><path d="M7 1 L13 7 L7 13 L1 7 Z" fill="none" stroke="#FFB454" stroke-width="1.8"/><circle cx="7" cy="7" r="1.6" fill="#FFB454"/></svg>',
-  circle:'<svg viewBox="0 0 14 14" width="13" height="13"><circle cx="7" cy="7" r="4.6" fill="none" stroke="#DCBA80" stroke-width="2"/><circle cx="7" cy="7" r="1.5" fill="#DCBA80"/></svg>',
-  stop:'<svg viewBox="0 0 14 14" width="13" height="13"><path d="M7 1 L13 7 L7 13 L1 7 Z" fill="none" stroke="#FFB454" stroke-width="2"/></svg>',
-  seal:'<svg viewBox="0 0 14 14" width="13" height="13"><circle cx="7" cy="7" r="5.4" fill="#B08D57" stroke="rgba(220,186,128,.55)"/></svg>'};
+/* Boards that are this Brain's OWN operating record never appear on this page. */
+const INTERNAL_BOARDS=["centurion-org"];
+const boardId=b=>String((b&&(b.id||b.kanban_board_slug))||"").toLowerCase();
+const isInternal=b=>INTERNAL_BOARDS.includes(boardId(b));
 
-/* Give any element (SVG group, seal, or list row) its name and its link. */
-function nameMark(node,row,label,title,detail,role){
-  node.setAttribute("class",((node.getAttribute("class")||"")+" mark").trim());
-  node.setAttribute("data-row",row);
-  node.setAttribute("data-tt",title||"");
-  node.setAttribute("data-ttlabel",label||"Mark");
-  node.setAttribute("data-td",detail||"");
-  node.setAttribute("tabindex","0");
-  node.setAttribute("role",role||"img");
-  const name=(label||"Mark")+": "+(title||"")+(detail?" — "+detail:"");
-  node.setAttribute("aria-label",name);
-  if(node.namespaceURI===NS){const t=document.createElementNS(NS,"title");t.textContent=name;node.appendChild(t);}
-  else{node.title=name;}
-  return node;
-}
-let tipPin=null;
-function tipShow(tt,title,detail,x,y){
-  const b=$("tip"); if(!b) return;
-  b.innerHTML='<div class="tt">'+tt+'</div><div>'+(title||"")+'</div>'+(detail?'<div class="td">'+detail+'</div>':'');
-  b.classList.add("on");
-  const r=b.getBoundingClientRect();
-  const left=Math.min(Math.max(10,x+16),Math.max(10,window.innerWidth-r.width-10));
-  let top=y-r.height-14; if(top<10) top=y+24;
-  b.style.left=left+"px"; b.style.top=top+"px";
-}
-function tipHide(){const b=$("tip"); if(b) b.classList.remove("on"); tipPin=null;}
-function markOn(m,scroll){
-  const key=m.getAttribute("data-row"); if(!key) return;
-  const group=document.querySelectorAll('[data-row="'+key+'"]');
-  group.forEach(e=>e.classList.add("hot"));
-  if(scroll&&group[0]&&group[0].scrollIntoView)
-    group[0].scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"});
-  const r=m.getBoundingClientRect();
-  tipShow(m.getAttribute("data-ttlabel")||"Mark",m.getAttribute("data-tt"),m.getAttribute("data-td"),
-    r.left+r.width/2,r.top);
-}
-function markOff(m,key){
-  const k=key||(m&&m.getAttribute("data-row")); if(!k) return;
-  document.querySelectorAll('[data-row="'+k+'"]').forEach(e=>e.classList.remove("hot"));
-  tipHide();
-}
-/* Hover and focus both name a mark. Scrolling to the twin view happens on focus
-   and on tap — not on hover, because scrolling the page moves the mark out from
-   under the pointer and would snatch the popup away mid-read. */
-document.addEventListener("pointerover",e=>{const m=e.target.closest&&e.target.closest("[data-row]");
-  if(m&&!(e.relatedTarget&&m.contains&&m.contains(e.relatedTarget))) markOn(m,false);});
-document.addEventListener("pointerout",e=>{const m=e.target.closest&&e.target.closest("[data-row]");
-  if(m&&!(e.relatedTarget&&m.contains&&m.contains(e.relatedTarget))) markOff(m);});
-document.addEventListener("focusin",e=>{const m=e.target.closest&&e.target.closest("[data-row]");if(m) markOn(m,true);});
-document.addEventListener("focusout",e=>{const m=e.target.closest&&e.target.closest("[data-row]");if(m) markOff(m);});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){
-  document.querySelectorAll("[data-row].hot").forEach(x=>x.classList.remove("hot"));tipHide();}});
-document.addEventListener("click",e=>{
-  const m=e.target.closest&&e.target.closest("[data-row]"); if(!m) return;
-  if(m.tagName==="BUTTON"||m.tagName==="A") return;   /* verbs keep their own jobs */
-  const key=m.getAttribute("data-row"), again=tipPin===key;
-  markOff(null,key); if(again) return;                 /* tap again to dismiss */
-  tipPin=key; markOn(m,true);                          /* tap pins the name open */
-});
+/* The four decisions this Brain accepts, and what a drop means. */
+const DECISION={approve:"approve",hold:"hold",reject:"reject",request_changes:"request_changes"};
+
+let M={plans:[],waiting:[],inHand:[],held:[],done:[],dropped:[],skills:[],skillFilter:""};
 
 async function load(){
-  let plans=[],decisions=[],stack={},swarms=[],peers=[],errors=[],held=0,thoughts=[];
+  const errors=[];
+  let plans=[],thoughts=[],swarms=[],snapshot={};
   try{plans=(await ask({action:"plans_list"})).plans||[];}catch(e){errors.push("plans");}
-  try{decisions=(await ask({action:"life_decisions_list"})).decisions||[];}catch(e){errors.push("decisions");}
-  try{stack=(await ask({action:"life_stack_get"})).stack||{};}catch(e){errors.push("missions");}
   try{const s=await ask({action:"swarm_snapshot"});
-    const all=(s.snapshot&&s.snapshot.swarms)||s.swarms||[];
-    const kept=all.filter(b=>!isInternal(b));
-    held=all.length-kept.length;
-    swarms=kept;}catch(e){errors.push("boards");}
-  let localName="This Brain";
-  try{const so=await ask({action:"soul_get"});localName=(so.soul&&so.soul.name)||localName;}catch(e){}
-  try{peers=(await ask({action:"fleet_peer_status"})).peers||[];}catch(e){errors.push("fleet");}
-  /* THE THOUGHT STREAM — this Centurion's own recorded moves, newest first, in the
-     work's own words. Same source the Conjunction tab reads, so the two pages can
-     never disagree about what has been done. */
-  try{thoughts=(await ask({action:"life_thoughts_list",limit:40})).thoughts||[];}catch(e){errors.push("activity");}
+    snapshot=s.snapshot||{};
+    const all=(snapshot.swarms)||s.swarms||[];
+    swarms=all.filter(b=>!isInternal(b));}catch(e){errors.push("boards");}
+  try{thoughts=(await ask({action:"life_thoughts_list",limit:60})).thoughts||[];}catch(e){errors.push("activity");}
+  let skills=[],skillsOk=false;
+  try{const sk=await ask({action:"tools_skills_snapshot"});
+    skills=(sk.self_built||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+    skillsOk=true;}catch(e){errors.push("skills");}
 
-  /* A source that FAILED is not a source that is EMPTY. Every count below is
-     therefore qualified by the sources it is built from, and comes back null —
-     "unknown" — the moment any of them failed. The page prints "—" for null.
-     This is the whole point: a partial sum presented as a total is a lie the
-     owner cannot see through. */
-  const bad=s=>errors.includes(s);
-  const cnt=(v,...srcs)=>srcs.some(bad)?null:v;
+  /* Hardware that has actually shipped. Its own source and its own error key, so a missing
+     ledger cannot make the plans charts or the delivery count lie for each other. */
+  let units=[],unitsOk=false;
+  try{const dl=await ask({action:"deliveries_snapshot"});
+    units=Array.isArray(dl.units)?dl.units:[]; unitsOk=true;}catch(e){errors.push("deliveries");}
 
   const cards=[]; swarms.forEach(b=>(b.cards||[]).forEach(c=>cards.push(Object.assign({board:b.display_name||b.id},c))));
-  const by=s=>cards.filter(c=>c.status===s);
-  const done=by("done"), running=by("running"), blocked=by("blocked"), todo=by("todo");
+  const byStatus=s=>cards.filter(c=>c.status===s);
+  const doneCards=byStatus("done"), runCards=byStatus("running"), blkCards=byStatus("blocked");
 
-  const targets=((stack.primary||{}).targets)||[];
-  const tDone=targets.filter(t=>t.status==="complete");
-  const tDoing=targets.filter(t=>t.status==="in_progress");
-  const tNext=targets.filter(t=>t.status==="not_started")
-    .sort((a,b)=>(a.sequence_number||99)-(b.sequence_number||99));
+  /* Plans are the owner's own queue. `adjusted` is a needs-review state: plans.py
+     treats pending_review + held + adjusted as ONE waiting queue, so the board
+     shows them as one column and marks the odd one rather than hiding it. */
+  const waiting=plans.filter(p=>["pending_review","adjusted"].includes(p.status));
+  const held=plans.filter(p=>p.status==="held");
+  const inHand=plans.filter(p=>p.status==="proceeded");
+  const done=plans.filter(p=>p.status==="completed");
+  const dropped=plans.filter(p=>p.status==="rejected");
 
-  /* `adjusted` is a "needs review" state everywhere else in this system —
-     plans.py treats pending_review + held + adjusted as ONE queue. The page
-     dropped it, so answering an item with Discuss made it vanish with nothing
-     on screen saying where it went. It stays here, marked. */
-  const pWait=plans.filter(p=>p.status==="pending_review"||p.status==="held"||p.status==="adjusted");
-  const pGo=plans.filter(p=>p.status==="proceeded");
-  const pDone=plans.filter(p=>p.status==="completed");
-
-  /* ALIGNED — the purpose check, and the one register Conjunction has no
-     equivalent for. The rule that keeps it honest: it may only count work that
-     traces to the STATED purpose. Busy is not evidence.
-
-     Two traps this register must not fall into, both found by checking the live
-     record rather than trusting the shape of it:
-       - Work sitting on a supporting mission is NOT untethered. Supporting
-         missions are part of the stated stack, so they trace by definition. Only
-         work with no mission at all is untethered — which is why this counts
-         decisions and plans, and never targets.
-       - Unlinked is NOT untethered. On the live record plans and decisions carry
-         no mission link at all, every one of them. Calling those "no purpose
-         attached" would be literally true and badly misleading: they serve the
-         primary mission perfectly well, the record just does not say so. So this
-         counts what the record can actually support, and says plainly when it
-         cannot judge the rest.
-     Deliberately mirrors the shipped React Stillpoint (screens/Deck.tsx) so the
-     two views agree rather than drifting. */
-  const primary=stack.primary||null;
-  const purpose=String((primary&&(primary.statement||primary.purpose||primary.why))||"").trim();
-  const pTargets=(primary&&primary.targets)||[];
-  const onPurpose=pTargets.filter(t=>t.status==="in_progress"||t.status==="complete").length;
-  const openD=decisions.filter(d=>!(d.human_said||d.chosen));
-  const pendingAll=pWait.length+openD.length;
-  const unlinked=pWait.filter(p=>!(p.related_mission||p.relatedMission)).length
-    + openD.filter(d=>!d.mission_id).length;
-  const canJudgeLinkage=pendingAll>0&&unlinked<pendingAll;
-  const idleMust=pTargets.filter(t=>t.target_type==="essential"&&t.status==="not_started");
-
-  /* THE STREAM — one list, newest first, in the work's own words. This page has one
-     Centurion, so every row is bronze; the steel voice belongs to Conjunction. */
-  const SGLYPH={thought:"·",tool_start:"›",tool_result:"›",target_update:"◆",
-    artifact:"◇",decision:"○",handoff:"→"};
-  const stream=(thoughts||[]).map(t=>({who:"a",glyph:SGLYPH[t.activity_type]||"·",
-    t:String(t.summary||""),d:String(t.detail||""),at:t.created_at||""}))
-    .filter(x=>x.t).sort((x,y)=>Date.parse(y.at||0)-Date.parse(x.at||0)).slice(0,40);
-
-  const struck=done.length+pDone.length+tDone.length;
-  return{
-    struck:cnt(struck,"boards","plans","missions"),
-    stream:stream, localName:localName,
-    /* NAMED SEALS. A wall of anonymous dots communicates nothing. Seal i is item
-       i of this list — read from the same record the counter counts, so the wall
-       and the number always agree. */
-    struckItems:[].concat(
-      pDone.slice().map(p=>cut(p.title,80)),
-      done.slice().map(c=>cut(c.title,80)),
-      tDone.slice().map(t=>cut(t.title,80))),
-    inHand:cnt(running.length+pGo.length+tDoing.length,"boards","plans","missions"),
-    waiting:cnt(pWait.length,"plans"),
-    openDecisions:cnt(decisions.filter(d=>!(d.human_said||d.chosen)).length,"decisions"),
-    next:tNext.slice(0,7).map(t=>({t:cut(t.title,74),seq:t.sequence_number})),
-    /* Approved plans ARE in hand — the human's hand and the Centurion's. They have
-       to be named here, otherwise the counter says 22 while the list shows board
-       cards, and the section reads as somebody else's plumbing instead of your own
-       approved work. Approved first (newest first), then moving board cards. */
-    handItems:[].concat(
-      pGo.slice().sort((a,b)=>Date.parse(b.updated_at||b.updatedAt||0)-Date.parse(a.updated_at||a.updatedAt||0))
-        .slice(0,3).map(p=>{const dd=daysSince(p.updated_at||p.updatedAt);
-          const h=p.handover||{}, st=String(h.state||"");
-          const when=dd==null?"":dd===0?" today":" "+dd+" day"+(dd===1?"":"s")+" ago";
-          /* Approving HANDS THE WORK OVER, so say where it actually is. "queued" is the
-             honest state for work nobody has claimed yet — the page must not imply it
-             started just because a status changed. */
-          const meta = st==="queued" ? "approved"+when+" · waiting to be picked up"
-            : st==="picked_up" ? "approved"+when+" · picked up by your Centurion"
-            : st==="working" ? "in progress · with your Centurion"
-            : st==="returned" ? "returned to you — it needs something from you"
-            : st==="delivered" ? "delivered — waiting to seal"
-            : "approved"+when+" · with your Centurion";
-          return{t:cut(p.title,70),meta:meta,stop:(st==="returned")};}),
-      running.slice(0,3).map(c=>({t:cut(c.title,70),meta:(c.assignee||"unassigned")+" · moving",stop:false}))),
-    stopItems:blocked.slice(0,3).map(c=>({t:cut(c.title,70),meta:(c.assignee||"unassigned")+" · stopped",stop:true})),
-    todo:todo.slice(0,2),
-    asks:pWait.slice(0,4).map(p=>{const adj=p.status==="adjusted",dn=daysSince(p.created_at);
-      const cs=((p.share&&p.share.comments)||[]);
-      return{
-      id:p.id,q:cut(p.title,88),goal:cut(p.goal,400),adj:adj,
-      comments:cs.slice(-3).map(c=>({who:c.author==="owner"?"you":(c.author||"your Centurion"),
-        t:cut(c.body,240),when:shortDate(c.at)})),
-      ctx:((cs.length?"in discussion · "+cs.length+" message"+(cs.length===1?"":"s")+" · ":""))
-        +(cs.length?"":(adj?"changes requested · ":"waiting "))
-        +(dn!=null?dn+" day"+(dn===1?"":"s"):"—")
-        +(p.risk?(" · "+p.risk+" risk"):"")+(p.open_questions&&p.open_questions.length?(" · "+p.open_questions.length+" open questions"):"")};}),
-    more:cnt(Math.max(0,pWait.length-4),"plans"),
-    decisions:decisions.slice().sort((a,b)=>Date.parse(a.created_at||0)-Date.parse(b.created_at||0))
-      .map(d=>({id:d.id,t:cut(d.title,88),taken:shortDate(d.created_at),
-        answered:!!(d.human_said||d.chosen),said:cut(d.human_said||d.chosen||"",60)})),
-    aligned:{purpose, canJudgeLinkage, written:!!purpose,
-             onPurpose:cnt(onPurpose,"missions"),
-             unlinked:cnt(unlinked,"plans","decisions"),
-             pendingAll:cnt(pendingAll,"plans","decisions"),
-             idleMust:cnt(idleMust,"missions"),
-             mustDo:cnt(pTargets.filter(t=>t.target_type==="essential").length,"missions"),
-             primaryTitle:String((primary&&primary.title)||"").trim()},
-    errors, localName, held, boards:cnt(swarms.length,"boards")
-  };
+  const struck=done.length+doneCards.length;
+  return {plans,waiting,held,inHand,done,dropped,skills,skillsOk,cards,thoughts,errors,units,unitsOk,
+    struck,inHandN:inHand.length+runCards.length,waitingN:waiting.length+held.length,
+    bad:k=>errors.includes(k),
+    doneCards:doneCards.length,runCards:runCards.length,blkCards:blkCards.length};
 }
 
-/* ---------- the instrument ---------- */
-function build(S){
-  const svg=$("orrery"), CX=520, CY=340, RX=312, RY=158;
-  const A=S.aligned||{};
+/* ============================================================
+   CHART. Hand-drawn SVG, no library. Twelve weeks, Monday-start.
+   Where there is no history the line simply does not exist yet —
+   it is never padded with a zero it cannot evidence.
+   ============================================================ */
+function weeksBack(n){
+  const out=[], now=new Date();
+  const dow=(now.getDay()+6)%7;                       // Monday = 0
+  const thisMon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow);
+  for(let i=n-1;i>=0;i--){
+    const s=new Date(thisMon.getTime()-i*7*DAY), e=new Date(s.getTime()+7*DAY);
+    out.push({start:s,end:e,label:new Date(s).toLocaleDateString(undefined,{day:"2-digit",month:"short"})});
+  }
+  return out;
+}
+function seriesCompleted(plans,weeks){
+  return weeks.map(w=>plans.filter(p=>{
+    const t=Date.parse(p.completed_at||p.completedAt||"");
+    return !isNaN(t)&&t>=w.start.getTime()&&t<w.end.getTime();
+  }).length);
+}
+function seriesWaiting(plans,weeks){
+  /* A plan that is STILL waiting now was waiting at every week end after it was
+     raised — it never got decided, so nothing can have taken it off the queue.
+     That makes the honest series "how many open items existed by this week end",
+     which needs the creation time and nothing else. (The earlier version also
+     required updated_at >= week end, which zeroed the whole line because an
+     untouched open item is exactly the case that matters.) */
+  const waiting=plans.filter(p=>["pending_review","held","adjusted"].includes(p.status));
+  return weeks.map(w=>waiting.filter(p=>{
+    const c=Date.parse(p.created_at||p.createdAt||"");
+    return !isNaN(c)&&c<w.end.getTime();
+  }).length);
+}
+function unitDate(u){
+  /* A shipping date is a calendar day, not an instant — parse it at local midnight so a unit
+     shipped today lands in this week's bucket rather than drifting by a timezone. */
+  const t=Date.parse(String(u&&u.shipped||"")+"T00:00:00");
+  return isNaN(t)?null:t;
+}
+function seriesDelivered(units,weeks){
+  return weeks.map(w=>units.filter(u=>{
+    const t=unitDate(u);
+    return t!=null&&t>=w.start.getTime()&&t<w.end.getTime();
+  }).length);
+}
+function countSince(units,ms){
+  return units.filter(u=>{const t=unitDate(u);return t!=null&&t>=ms;}).length;
+}
+function drawChart(svg,values,weeks,opts){
+  const W=640,H=240,PL=42,PR=16,PT=18,PB=34;
   svg.innerHTML="";
-  svg.appendChild(Object.assign(el("defs"),{innerHTML:`
-    <radialGradient id="core" cx="50%" cy="42%" r="64%">
-      <stop offset="0%" stop-color="#42351F" stop-opacity=".95"/>
-      <stop offset="50%" stop-color="#171A20" stop-opacity=".9"/>
-      <stop offset="100%" stop-color="#0A0B0D" stop-opacity="0"/></radialGradient>
-    <radialGradient id="floor" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#000" stop-opacity=".72"/>
-      <stop offset="100%" stop-color="#000" stop-opacity="0"/></radialGradient>
-    <radialGradient id="beam" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#F0EAE0" stop-opacity=".30"/>
-      <stop offset="100%" stop-color="#F0EAE0" stop-opacity="0"/></radialGradient>
-    <linearGradient id="ringB" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#F0D9AC"/><stop offset="34%" stop-color="#C89E63"/>
-      <stop offset="72%" stop-color="#9A7A45"/><stop offset="100%" stop-color="#6B5330"/></linearGradient>
-    <linearGradient id="ringS" x1="1" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#DBE0E8"/><stop offset="34%" stop-color="#9AA1AD"/>
-      <stop offset="72%" stop-color="#767D88"/><stop offset="100%" stop-color="#4E535C"/></linearGradient>
-    <filter id="soft" x="-45%" y="-45%" width="190%" height="190%"><feGaussianBlur stdDeviation="9"/></filter>
-    <filter id="soft2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.2"/></filter>
-    <filter id="glow" x="-70%" y="-70%" width="240%" height="240%">
-      <feGaussianBlur stdDeviation="3.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`}));
-
-  svg.appendChild(el("ellipse",{cx:CX,cy:CY+126,rx:452,ry:74,fill:"url(#floor)"}));
-  svg.appendChild(el("ellipse",{cx:CX,cy:CY+6,rx:434,ry:300,fill:"url(#core)"}));
-  const g=el("g",{class:"instrument-in"}); svg.appendChild(g);
-  /* The two orbits — added 3 Oct 2026 at the owner's direction, superseding the earlier
-     single fixed ring. The ring that carries the work turns one way; the sealed work
-     along the lower arc turns the other. The register marks, the still centre, the
-     purpose and the labels stay on g and never turn: they are the fixed frame the
-     orbits are read against. The global reduced-motion rule stops both. */
-  const orbitA=el("g",{class:"orbit orbit-a"}); g.appendChild(orbitA);
-  const orbitB=el("g",{class:"orbit orbit-b"}); g.appendChild(orbitB);
-  const place=(rot,f)=>{const a=f*Math.PI*2,x0=Math.cos(a)*RX,y0=Math.sin(a)*RY,r=rot*Math.PI/180;
-    return [CX+(x0*Math.cos(r)-y0*Math.sin(r)),CY+(x0*Math.sin(r)+y0*Math.cos(r))];};
-  const arc=(rot,f0,f1,steps)=>{let d="";for(let i=0;i<=steps;i++){const f=f0+(f1-f0)*(i/steps);
-    const p=place(rot,f);d+=(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)+" ";}return d.trim();};
-
-  /* outer register — one mark per decision in the record. Each mark is named:
-     it says which decision it is, on hover, on focus and on tap. */
-  const R=322, D=S.decisions;
-  g.appendChild(el("circle",{cx:CX,cy:CY,r:R,fill:"none",stroke:"rgba(240,234,224,.085)","stroke-width":1}));
-  if(D.length){
-    D.forEach((d,i)=>{
-      const a=-Math.PI*.74+(i/(Math.max(1,D.length-1)))*Math.PI*1.48;
-      const rot=(a*180/Math.PI)+90, grp=el("g",{transform:"rotate("+rot+" "+CX+" "+CY+")"});
-      if(d.answered){
-        grp.appendChild(el("rect",{x:CX-1.5,y:CY-R-15,width:3,height:15,rx:1.5,fill:"rgba(220,186,128,.55)"}));
-      }else{
-        grp.appendChild(el("path",{d:"M "+CX+" "+(CY-R-23)+" l 6.4 6.4 l -6.4 6.4 l -6.4 -6.4 Z",
-          fill:"none",stroke:"var(--amber)","stroke-width":2}));
-      }
-      nameMark(grp,"dec:"+i,d.answered?"Decided":"Open decision",d.t,
-        (d.answered?"DECIDED":"OPEN")+" · "+d.taken+(d.said?" · “"+d.said+"”":""));
-      g.appendChild(grp);
-    });
+  const max=Math.max(1,...values);
+  const nice=max<=4?4:max<=8?8:Math.ceil(max/4)*4;
+  const iw=W-PL-PR, ih=H-PT-PB;
+  const x=i=>PL+(values.length===1?iw/2:(i/(values.length-1))*iw);
+  const y=v=>PT+ih-(v/nice)*ih;
+  for(let g=0;g<=4;g++){
+    const v=nice*g/4, yy=y(v);
+    svg.appendChild(el("line",{x1:PL,y1:yy,x2:W-PR,y2:yy,stroke:"rgba(237,231,220,.13)","stroke-width":1}));
+    const t=el("text",{x:PL-10,y:yy+4,"text-anchor":"end","font-size":"11","fill":"rgba(240,234,224,.46)",
+      "font-family":"ui-monospace,monospace"});
+    t.textContent=String(Math.round(v));
+    svg.appendChild(t);
   }
-
-  /* ring A — this Brain. always occupied. */
-  const ring=(rot,grad,glowHi,hi,dim)=>{
-    const grp=el("g",{class:"ring-in"});
-    grp.appendChild(el("path",{d:arc(rot,.5,1,64),fill:"none",stroke:grad,"stroke-width":1.3,
-      opacity:dim?.18:.40,"stroke-linecap":"round","stroke-dasharray":dim?"4 6":""}));
-    grp.appendChild(el("path",{d:arc(rot,.53,.62,20),fill:"none",stroke:hi,"stroke-width":2.6,
-      opacity:dim?.12:.5,filter:"url(#soft2)","stroke-linecap":"round"}));
-    grp.appendChild(el("path",{d:arc(rot,0,.5,64),fill:"none",stroke:glowHi,"stroke-width":8,
-      opacity:dim?.05:.13,filter:"url(#soft)","stroke-linecap":"round"}));
-    grp.appendChild(el("path",{d:arc(rot,0,.5,64),fill:"none",stroke:grad,"stroke-width":dim?1.6:2.9,
-      opacity:dim?.5:1,"stroke-linecap":"round","stroke-dasharray":dim?"5 7":"",
-      class:dim?"halo":""}));
-    orbitA.appendChild(grp);
-  };
-  /* ONE ring — Stillpoint is one Centurion and one life. The earlier decision that it
-     must also stand STILL is superseded (3 Oct 2026): the ring now turns slowly, as on
-     Conjunction, because motion at all is the proof this is a live reading and not a
-     still. The ring is unchanged in kind; only its stillness is gone. */
-  ring(-19,"url(#ringB)","#B08D57","rgba(255,238,205,.85)",false);
-
-  /* what ring A carries: in hand, then what has stopped — each named, and each
-     tied to its own row in the In hand register below. */
-  const carried=S.handItems.concat(S.stopItems).slice(0,5);
-  carried.forEach((it,i)=>{
-    const p=place(-19,.055+i*.135), gm=el("g");
-    if(it.stop){
-      gm.appendChild(el("circle",{cx:p[0],cy:p[1],r:17,fill:"var(--amber)",class:"halo",filter:"url(#soft)"}));
-      gm.appendChild(el("path",{d:"M "+p[0]+" "+(p[1]-10)+" l 10 10 l -10 10 l -10 -10 Z",
-        fill:"none",stroke:"var(--amber)","stroke-width":2.8}));
-    }else{
-      gm.appendChild(el("circle",{cx:p[0],cy:p[1],r:9,fill:"#0E1015",stroke:"var(--bronze-lt)","stroke-width":3}));
-      gm.appendChild(el("circle",{cx:p[0],cy:p[1],r:2.8,fill:"var(--bronze-lt)"}));
-    }
-    nameMark(gm,"hand:"+i,it.stop?"Stopped":"In hand · moving",it.t,it.meta||"");
-    orbitA.appendChild(gm);
+  weeks.forEach((w,i)=>{
+    if(values.length>8&&i%2) return;
+    const t=el("text",{x:x(i),y:H-12,"text-anchor":"middle","font-size":"10.5",
+      "fill":"rgba(240,234,224,.42)","font-family":"ui-monospace,monospace"});
+    t.textContent=w.label.toUpperCase();
+    svg.appendChild(t);
   });
-  /* sealed work: one bead per delivery, newer larger, capped so the ring stays a
-     ring — and now each bead names the delivery it stands for. */
-  const beads=S.struck==null?0:Math.min(20,S.struck), sItems=S.struckItems||[];
-  for(let i=0;i<beads;i++){const p=place(-19,.545+i*(.40/Math.max(1,beads))), gm=el("g");
-    gm.appendChild(el("circle",{cx:p[0],cy:p[1],r:5.4+(i/Math.max(1,beads))*3.6,fill:"url(#ringB)"}));
-    nameMark(gm,"str:"+i,"Seal "+(i+1)+" of "+beads,sItems[i]||"sealed work","STRUCK · DELIVERED AND VERIFIED");
-    orbitB.appendChild(gm);}
-
-  /* the still point — the purpose sits here. It is the centre of the instrument,
-     and when it has not been written the page says so rather than letting
-     activity imply a purpose it cannot evidence. */
-  g.appendChild(el("circle",{cx:CX,cy:CY,r:30,fill:"rgba(240,234,224,.045)"}));
-  g.appendChild(el("circle",{cx:CX,cy:CY,r:30,fill:"none",stroke:"rgba(240,234,224,.30)","stroke-width":1}));
-  g.appendChild(el("circle",{cx:CX,cy:CY,r:9,fill:"none",stroke:"rgba(240,234,224,.22)","stroke-width":1}));
-  g.appendChild(el("circle",{cx:CX,cy:CY,r:3.6,fill:"#FFFDF7"}));
-  g.appendChild(el("line",{x1:CX,y1:CY-30,x2:CX,y2:CY-62,stroke:"rgba(240,234,224,.20)","stroke-width":1}));
-  const cap=el("text",{x:CX,y:CY-74,"text-anchor":"middle","font-size":"11.5","letter-spacing":"5.4",
-    fill:"rgba(240,234,224,.66)","font-family":"var(--sans)"});
-  cap.textContent=A.written?"THE STILL POINT — YOUR PURPOSE":"THE STILL POINT — NOT WRITTEN YET";
-  g.appendChild(cap);
-
-  const ptxt=el("text",{x:CX,y:CY+62,"text-anchor":"middle","font-size":"13","letter-spacing":".3",
-    fill:A.written?"rgba(240,234,224,.82)":"rgba(255,180,84,.88)","font-family":"'Instrument Serif',Georgia,serif"});
-  ptxt.textContent=A.written?cut(A.purpose,92):"Write your purpose here and the instrument centres on it";
-  g.appendChild(ptxt);
-
-  const lab=(x,y,txt,col)=>{
-    const t=el("text",{x:x,y:y,"text-anchor":"middle","font-size":"12.5","letter-spacing":"4.6",
-      fill:col,"font-family":"var(--sans)"});t.textContent=txt;return t;};
-  g.appendChild(lab(190,296,"IN HAND · "+num(S.inHand),"rgba(232,203,150,.95)"));
-  g.appendChild(lab(852,296,"ON PURPOSE · "+num(A.onPurpose),"rgba(232,203,150,.72)"));
-}
-
-/* ---------- the registers ---------- */
-function seals(S){
-  const b=$("seals"); b.innerHTML="";
-  const items=S.struckItems||[], N=S.struck==null?0:Math.min(26,S.struck);
-  for(let i=0;i<N;i++){
-    const d=document.createElement("div");
-    d.className="seal"+(i===N-1?" last":"");
-    const nm=items[i]||"sealed work";
-    nameMark(d,"str:"+i,"Seal "+(i+1)+" of "+N,nm,"STRUCK · DELIVERED AND VERIFIED");
-    b.appendChild(d);
-  }
-  /* The wall of dots, named. Same order as the seals, so a seal and its row are
-     the same item seen twice. */
-  const list=$("strucklist"); if(list){
-    list.innerHTML="";
-    if(!N){const r=document.createElement("div");r.className="regrow";r.style.cursor="default";
-      const unread=(S.errors||[]).some(s=>s==="plans"||s==="boards"||s==="missions");
-      r.innerHTML='<span class="mtx">'+(unread?"Could not read what has been struck — it is not necessarily none."
-        :"Nothing struck yet.")+'</span>';list.appendChild(r);}
-    for(let i=0;i<N;i++){
-      const r=document.createElement("div"), nm=items[i]||"sealed work";
-      r.className="regrow";
-      nameMark(r,"str:"+i,"Seal "+(i+1)+" of "+N,nm,"STRUCK · DELIVERED AND VERIFIED","listitem");
-      r.innerHTML='<span class="mdot">'+MGLYPH.seal+'</span><span class="mtx">'+nm+'</span>'
-        +'<span class="mmeta">struck</span>';
-      list.appendChild(r);
-    }
-  }
-}
-function items(S){
-  const b=$("items-bronze");
-  b.innerHTML="";
-  const RING={hand:'<svg width="24" height="24"><circle cx="12" cy="12" r="7.8" fill="none" stroke="#DCBA80" stroke-width="2.8"/><circle cx="12" cy="12" r="2.4" fill="#DCBA80"/></svg>',
-    stop:'<svg width="24" height="24"><path d="M12 3.4 L20.6 12 L12 20.6 L3.4 12 Z" fill="none" stroke="#FFB454" stroke-width="2.6"/><circle cx="12" cy="12" r="2.4" fill="#FFB454"/></svg>'};
-  S.handItems.concat(S.stopItems).slice(0,5).forEach((it,i)=>{
-    const d=document.createElement("div");d.className="item"+(it.stop?" stop":"");
-    nameMark(d,"hand:"+i,it.stop?"Stopped":"In hand · moving",it.t,it.meta||"");
-    d.innerHTML='<span class="ring">'+(it.stop?RING.stop:RING.hand)+'</span><span><span class="tx">'+it.t+'</span><span class="meta">'+it.meta+'</span></span>';
-    b.appendChild(d);});
-  if(!S.handItems.length&&!S.stopItems.length){
-    const d=document.createElement("div");d.className="item";
-    const unread=(S.errors||[]).some(s=>s==="plans"||s==="boards"||s==="missions");
-    d.innerHTML='<span class="ring">'+RING.hand+'</span><span><span class="tx">'
-      +(unread?"Could not read what is in hand — this is not an empty lane."
-              :"Nothing in hand — every lane is clear.")+'</span></span>';
-    b.appendChild(d);}
-}
-
-/* The purpose check. It reports what the record supports and names the one thing
-   it must never do: infer a purpose from activity. A full page of moving work is
-   not evidence that any of it is the right work. */
-function aligned(S){
-  const b=$("aligned"); b.innerHTML="";
-  const A=S.aligned||{};
-  const ICON='<svg width="24" height="24"><circle cx="12" cy="12" r="8" fill="none" stroke="#DCBA80" stroke-width="1.4" stroke-dasharray="2.6 3.2"/><circle cx="12" cy="12" r="3" fill="#DCBA80"/></svg>';
-  const ICON_AMBER='<svg width="24" height="24"><path d="M12 3.4 L20.6 12 L12 20.6 L3.4 12 Z" fill="none" stroke="#FFB454" stroke-width="2.6"/><circle cx="12" cy="12" r="2.4" fill="#FFB454"/></svg>';
-  const line=(icon,tx,meta)=>{const d=document.createElement("div");d.className="item";
-    d.innerHTML='<span class="ring">'+icon+'</span><span><span class="tx">'+tx+'</span>'
-      +(meta?'<span class="meta">'+meta+'</span>':'')+'</span>';
-    b.appendChild(d);};
-
-  if(!A.written){
-    line(ICON_AMBER,"Your purpose is not written yet.",
-      "Until it is, Aligned can only say so. It will not infer a purpose from activity.");
+  if(opts.unread){
+    const t=el("text",{x:PL+iw/2,y:PT+ih/2,"text-anchor":"middle","font-size":"12",
+      "fill":"#FF9C9C","font-family":"var(--sans)"});
+    t.textContent="could not read this Brain's record";
+    svg.appendChild(t);
     return;
   }
-
-  /* A null here means we could not READ the record — which is not the same as
-     reading it and finding nothing. Say which one it is; never imply the second. */
-  const unknown=A.onPurpose==null;
-  line(ICON,
-    unknown?"Could not read your purpose record just now"
-           :(A.onPurpose===1?"1 piece of work on your purpose":A.onPurpose+" pieces of work on your purpose"),
-    unknown?"counts are withheld rather than shown as zero"
-           :(A.onPurpose?"moving, and traceable to it":"nothing is moving on it"));
-
-  if(unknown) return;
-
-  if(A.canJudgeLinkage){
-    if(A.unlinked>0) line(ICON,
-      A.unlinked===1?"1 open item carries no mission link":A.unlinked+" open items carry no mission link",
-      "the record cannot tie these to your purpose");
-  }else if(A.pendingAll>0){
-    line(ICON, A.pendingAll===1?"1 open item carries no mission link"
-                            : A.pendingAll+" open items carry no mission link",
-      "the record does not say which, so this is not judged");
+  if(!values.length||values.every(v=>v===0)){
+    const t=el("text",{x:PL+iw/2,y:PT+ih/2,"text-anchor":"middle","font-size":"12",
+      "fill":"rgba(240,234,224,.34)","font-family":"var(--sans)"});
+    t.textContent="nothing in this window yet";
+    svg.appendChild(t);
+    return;
   }
-
-  (A.idleMust||[]).slice(0,4).forEach(t=>{
-    line(ICON_AMBER, cut(t.title,74), "your purpose asks for this · nothing is moving on it");});
-  if((A.idleMust||[]).length>4){
-    line(ICON, (A.idleMust.length-4)+" further must-do"+(A.idleMust.length-4===1?"":"s")+" with nothing moving",
-      "all on your stated purpose");}
-
-  if(A.onPurpose===0 && !A.pendingAll && !(A.idleMust||[]).length){
-    /* Only a genuinely EMPTY record can say this. If a source failed, the honest
-       answer is that we do not know — including when the other sources agree. */
-    const unread=(S.errors||[]).some(s=>s==="plans"||s==="decisions"||s==="missions");
-    if(!unread) line(ICON,"Nothing open on this Brain at all.","the instrument has nothing to judge yet");}
+  const pts=values.map((v,i)=>[x(i),y(v)]);
+  const area=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ")
+    +" L "+pts[pts.length-1][0].toFixed(1)+" "+(PT+ih)+" L "+pts[0][0].toFixed(1)+" "+(PT+ih)+" Z";
+  svg.appendChild(el("path",{d:area,fill:opts.fill,stroke:"none"}));
+  svg.appendChild(el("path",{d:pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" "),
+    fill:"none",stroke:opts.stroke,"stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"}));
+  pts.forEach((p,i)=>{
+    const g=el("circle",{cx:p[0],cy:p[1],r:3.2,fill:opts.stroke});
+    const ti=el("title"); ti.textContent=weeks[i].label+" — "+values[i];
+    g.appendChild(ti); svg.appendChild(g);
+  });
+  const last=pts[pts.length-1];
+  const lt=el("text",{x:last[0],y:last[1]-11,"text-anchor":"end","font-size":"12","font-weight":"600",
+    fill:opts.stroke,"font-family":"ui-monospace,monospace"});
+  lt.textContent=String(values[values.length-1]);
+  svg.appendChild(lt);
 }
-function next(S){
-  const b=$("next"); b.innerHTML="";
-  (S.next||[]).forEach((t,i)=>{const d=document.createElement("div");d.className="ghost";
-    d.innerHTML='<span class="sq"></span><span class="tx">'+t.t+'</span><span class="seq">'+
-      String(t.seq!=null?t.seq:i+1).padStart(2,"0")+'</span>';b.appendChild(d);});
-  if(!(S.next||[]).length){const d=document.createElement("div");d.className="ghost";
-    const unread=(S.errors||[]).includes("missions");
-    d.innerHTML='<span class="sq"></span><span class="tx">'
-      +(unread?"Could not read the sequence — it is not necessarily empty."
-              :"Nothing queued in the sequence.")+'</span>';b.appendChild(d);}
-}
-function asks(S){
-  const b=$("asks"); b.innerHTML="";
-  (S.asks||[]).forEach(a=>{
-    const d=document.createElement("div");d.className="ask";
-    const th=(a.comments||[]).map(c=>'<div class="cmt"><span class="who">'+c.who+'</span>'
-      +'<span class="when">'+c.when+'</span><span class="bd">'+c.t+'</span></div>').join('');
-    d.innerHTML='<div class="q">'+a.q+'</div><div class="ctx'+(a.adj?' req':'')+'">'+a.ctx+'</div>'
-      +(th?'<div class="thread">'+th+'</div>':'')
-      +'<div class="verbs">'
+
+/* ============================================================
+   BOARD
+   ============================================================ */
+const COLS=[
+  {key:"waiting",title:"Waiting on you",mine:true},
+  {key:"inHand",title:"In hand",mine:false},
+  {key:"held",title:"Held",mine:false},
+  {key:"done",title:"Done",mine:false},
+  {key:"dropped",title:"Dropped",mine:false}
+];
+const COL_OF_STATUS={pending_review:"waiting",adjusted:"waiting",held:"held",proceeded:"inHand",
+  completed:"done",rejected:"dropped"};
+
+function cardEl(p){
+  const d=document.createElement("div");
+  d.className="card"; d.tabIndex=0; d.draggable=true;
+  d.dataset.plan=p.id; d.dataset.col=COL_OF_STATUS[p.status]||"waiting";
+  const a=age(p.updated_at||p.updatedAt||p.created_at||p.createdAt);
+  const rel=p.related_mission||"";
+  const meta=[a.t?'<span class="age'+(a.stale?" stale":"")+'">'+esc(a.t)+'</span>':"",
+    p.status==="adjusted"?'<span style="color:var(--amber)">needs re-review</span>':"",
+    rel?'<span>'+esc(cut(rel,26))+'</span>':""].filter(Boolean).join("");
+  const inWaiting=d.dataset.col==="waiting";
+  d.innerHTML='<div class="t">'+esc(cut(p.title||"(untitled)",120))+'</div>'
+    +(p.summary?'<div class="m" style="text-transform:none;letter-spacing:0;font-size:11.5px;color:var(--faint);margin-top:6px">'+esc(cut(p.summary,110))+'</div>':"")
+    +'<div class="m">'+meta+'</div>'
+    +(inWaiting?'<div class="verbs">'
       +'<button class="verb solid" data-v="approve">Proceed</button>'
-      +'<button class="verb" data-v="request_changes" title="Write to your Centurion — the item stays until you decide" aria-label="Discuss — message your Centurion about this item; it stays until you decide">Discuss</button>'
+      +'<button class="verb" data-v="request_changes" title="Write to your Centurion — the item stays here until you decide">Discuss</button>'
       +'<button class="verb quiet" data-v="hold">Hold</button>'
-      +'<span class="verdict" aria-live="polite"></span></div>';
-    d.querySelectorAll("[data-v]").forEach(btn=>{
-      btn.addEventListener("click",()=>decide(a,btn.dataset.v,d));});
-    b.appendChild(d);});
-  if(!(S.asks||[]).length){const d=document.createElement("div");d.className="ask";
-    const unread=(S.errors||[]).includes("plans");
-    d.innerHTML='<div class="q">'+(unread?"Could not read what is waiting on you"
-      :"Nothing is waiting on you.")+'</div><div class="ctx">'
-      +(unread?"—":"every open question is answered")+'</div>';b.appendChild(d);}
-  $("more").textContent = S.more ? (S.more+" further "+(S.more===1?"item waits":"items wait")+" behind these") : "";
-}
-/* ---------- the thought stream ----------
-   The answer to "what is it doing": every recorded move this Centurion makes, newest
-   first, in the work's own words. Same source Conjunction reads, so the two pages can
-   never disagree about what has been done. A row that arrives while the page is open
-   lights once, then settles. */
-let STREAM_SEEN=null;
-function stream(S){
-  const b=$("stream"); if(!b) return;
-  const items=S.stream||[];
-  /* Same rule the rest of this page lives by: a count we could not read is NOT zero.
-     An unreachable record and an empty one look identical once both are summed, and
-     the owner reads the difference as "I have done nothing". */
-  const unread=(S.errors||[]).includes("activity");
-  if($("c-stream")) $("c-stream").textContent=unread?"—":items.length;
-  const keys=items.map(x=>x.who+"|"+x.at+"|"+x.t);
-  const first=(STREAM_SEEN===null), fresh=new Set();
-  keys.forEach((k,i)=>{ if(!first && !STREAM_SEEN.has(k)) fresh.add(i); });
-  b.innerHTML="";
-  if(unread||!items.length){
-    const d=document.createElement("div"); d.className="srow";
-    d.innerHTML='<span class="sglyph" aria-hidden="true">·</span><span class="swrap">'
-      +'<span class="stx">'+(unread
-        ?"This Brain’s activity record could not be read — so this is unknown, not empty."
-        :"Nothing recorded yet — the moment your Centurion moves, it lands here.")+'</span></span>';
-    b.appendChild(d);
-  }
-  items.forEach((x,i)=>{
-    const d=document.createElement("div");
-    d.className="srow "+x.who+(fresh.has(i)?" fresh":"");
-    const who=S.localName||"Your Centurion";
-    d.innerHTML='<span class="sglyph" aria-hidden="true">'+esc(x.glyph)+'</span>'
-      +'<span class="swrap"><span class="swho">'+esc(who)+'</span>'
-      +'<span class="stx">'+esc(x.t)+'</span>'
-      +(x.d?'<span class="sdet">'+esc(cut(x.d,220))+'</span>':'')+'</span>'
-      +'<span class="swhen">'+(x.at?esc(shortClock(x.at)):"")+'</span>';
-    b.appendChild(d);
-  });
-  STREAM_SEEN=new Set(keys);
-}
-function register(S){
-  const s=$("register"); s.innerHTML="";
-  const D=S.decisions||[]; const pad=54, W=1500, base=112, n=Math.max(1,D.length);
-  s.appendChild(el("line",{x1:pad,y1:base,x2:W-pad,y2:base,stroke:"rgba(240,234,224,.12)","stroke-width":1}));
-  D.forEach((d,i)=>{
-    const x=pad+(i/(n-1||1))*(W-2*pad), h=30+((i*11)%34);
-    const grp=el("g");
-    if(d.answered){
-      grp.appendChild(el("rect",{x:x-2.2,y:base-h,width:4.4,height:h,rx:2.2,fill:"rgba(220,186,128,.5)"}));
-      grp.appendChild(el("circle",{cx:x,cy:base-h-6,r:3.4,fill:"rgba(220,186,128,.95)"}));
-    }else{
-      grp.appendChild(el("path",{d:"M "+x+" "+(base-46)+" l 9 9 l -9 9 l -9 -9 Z",fill:"none",
-        stroke:"var(--amber)","stroke-width":2.2}));
-      grp.appendChild(el("line",{x1:x,y1:base,x2:x,y2:base-26,stroke:"rgba(255,180,84,.45)","stroke-width":1.2}));
-    }
-    /* Named, and tied by data-row to the same decision's mark on the dial above.
-       (The old code wrote a <title> into a bare <g> that belonged to no mark —
-       valid XML, invisible to every pointer and reader. That is the bug fixed.) */
-    nameMark(grp,"dec:"+i,d.answered?"Decided":"Open decision",d.t,
-      (d.answered?"DECIDED":"OPEN")+" · "+d.taken+(d.said?" · “"+d.said+"”":""));
-    s.appendChild(grp);
-  });
-  if(D.length){
-    const marks=[[0,"start"],[Math.round((D.length-1)*.42),"middle"],[Math.round((D.length-1)*.74),"middle"],[D.length-1,"end"]];
-    marks.forEach(([idx,an])=>{
-      const d=D[Math.max(0,Math.min(D.length-1,idx))];
-      const x=pad+(idx/(n-1||1))*(W-2*pad);
-      const e=el("text",{x:x,y:base+30,"text-anchor":an,"font-size":"11","letter-spacing":"1.6",
-        fill:"rgba(240,234,224,.34)","font-family":"var(--sans)"});
-      e.textContent=d.taken; s.appendChild(e);
+      +'<span class="verdict" aria-live="polite"></span></div>':"");
+  d.setAttribute("aria-label",(p.title||"item")+" — "+(COLS.find(c=>c.key===d.dataset.col)||{}).title);
+  if(inWaiting){
+    d.querySelectorAll("[data-v]").forEach(b=>{
+      b.addEventListener("click",ev=>{ev.stopPropagation();decide(p,b.dataset.v,d);});
     });
   }
-  reglist(S);
-}
-/* The register in words: the same decisions, in the same order, each one a row.
-   Hovering a row lights its mark on the dial; hovering a mark lights its row. */
-function reglist(S){
-  const b=$("reglist"); if(!b) return;
-  b.innerHTML="";
-  const D=S.decisions||[];
-  if(!D.length){const r=document.createElement("div");r.className="regrow";r.style.cursor="default";
-    r.innerHTML='<span class="mtx">No decisions on the record yet.</span>';b.appendChild(r);return;}
-  D.forEach((d,i)=>{
-    const r=document.createElement("div");
-    r.className="regrow";
-    nameMark(r,"dec:"+i,d.answered?"Decided":"Open decision",d.t,
-      (d.answered?"DECIDED":"OPEN")+" · "+d.taken+(d.said?" · “"+d.said+"”":""),"listitem");
-    r.innerHTML='<span class="mdot">'+(d.answered?MGLYPH.pillar:MGLYPH.diamond)+'</span>'
-      +'<span class="mtx">'+d.t+'</span>'
-      +'<span class="mmeta">'+(d.answered?"decided":"open")+' · '+d.taken+'</span>';
-    b.appendChild(r);
+  d.addEventListener("dragstart",ev=>{
+    ev.dataTransfer.setData("text/plain",p.id);
+    ev.dataTransfer.effectAllowed="move";
+    d.classList.add("dragging");
   });
+  d.addEventListener("dragend",()=>d.classList.remove("dragging"));
+  d.addEventListener("keydown",ev=>{
+    if(ev.key!=="ArrowRight"&&ev.key!=="ArrowLeft") return;
+    ev.preventDefault();
+    const order=COLS.map(c=>c.key), i=order.indexOf(d.dataset.col);
+    const target=order[Math.max(0,Math.min(order.length-1,i+(ev.key==="ArrowRight"?1:-1)))];
+    moveTo(p,target,d);
+  });
+  return d;
+}
+function renderBoard(){
+  const b=$("board"); b.innerHTML="";
+  COLS.forEach(c=>{
+    const col=document.createElement("div");
+    col.className="col"+(c.mine?" mine":""); col.dataset.col=c.key;
+    const list=M[c.key]||[];
+    const unread=!!(M.bad&&M.bad("plans"));
+    col.innerHTML='<div class="colhd"><span class="t">'+c.title+'</span>'
+      +'<span class="c">'+(unread?"—":list.length)+'</span></div><div class="cards"></div>';
+    const holder=col.querySelector(".cards");
+    /* newest first, so the top of the column is the work that just arrived */
+    list.slice().sort((x,y)=>Date.parse(y.updated_at||y.updatedAt||0)-Date.parse(x.updated_at||x.updatedAt||0))
+      .forEach(p=>holder.appendChild(cardEl(p)));
+    if(unread) holder.innerHTML='<div class="empty bad">could not read this Brain\'s record — '
+      + 'not an empty column</div>';
+    else if(!list.length) holder.innerHTML='<div class="empty">nothing here</div>';
+    col.addEventListener("dragover",ev=>{ev.preventDefault();col.classList.add("over");});
+    col.addEventListener("dragleave",()=>col.classList.remove("over"));
+    col.addEventListener("drop",ev=>{
+      ev.preventDefault(); col.classList.remove("over");
+      const id=ev.dataTransfer.getData("text/plain"); if(!id) return;
+      const p=M.plans.find(x=>x.id===id); if(!p) return;
+      const from=COL_OF_STATUS[p.status]||"waiting";
+      moveTo(p,c.key,document.querySelector('.card[data-plan="'+id+'"]'));
+      void from;
+    });
+    b.appendChild(col);
+  });
+}
+/* A drop IS a decision — the same decide path the verbs call. Done is not a
+   column you can drag into: it is sealed when the work is delivered and
+   verified, not when the owner files it. */
+const DROP_TO_CHOICE={inHand:"approve",held:"hold",dropped:"reject",waiting:"request_changes"};
+async function moveTo(p,colKey,el){
+  const choice=DROP_TO_CHOICE[colKey];
+  if(!choice){ flash(el,"done is sealed by delivery, not by filing"); return; }
+  if((COL_OF_STATUS[p.status]||"waiting")===colKey){ return; }
+  await send(p,choice,el);
 }
 
 /* ---------- deciding, from the page ----------
-   Proceed / Discuss / Hold call plan_decide on this Brain's own bridge. That
-   handler records a life decision — so answering a question here engraves a
-   new mark on the register below. The page is the control, not a report. */
-async function decide(a, choice, el){
-  const verdict=el.querySelector(".verdict");
+   Proceed / Discuss / Hold call plan_decide on this Brain's own bridge, which
+   records a life decision — answering a question here engraves the register.
+   Discuss is a conversation, not a filing action: it writes to the plan's own
+   thread and leaves the item exactly where it is. */
+async function decide(p,choice,el){
+  if(choice==="request_changes"){ openThread(p,el); return; }
   const btns=[...el.querySelectorAll("[data-v]")];
-  if(choice==="request_changes"){ openThread(a,el); return; }
+  const v=el.querySelector(".verdict");
   btns.forEach(b=>b.disabled=true);
-  verdict.className="verdict"; verdict.textContent="sending…";
-  await send(a,choice,undefined,el);
+  if(v){v.className="verdict";v.textContent="sending…";}
+  await send(p,choice,el);
 }
-/* Discuss is a conversation, not a filing action. It adds a message to the plan's
-   OWN thread and leaves the item exactly where it is — still the human's to decide —
-   so the exchange is visible and the Centurion answers in the same thread. Proceed
-   and Hold ARE decisions, so those do move the item (Proceed lands it in "in hand").
-   Sending a note off to a field nobody reads is what made "Discuss" a lie. */
-function openThread(a,el){
-  const verdict=el.querySelector(".verdict");
+function flash(el,msg){
+  const v=el&&el.querySelector&&el.querySelector(".verdict");
+  if(v){v.className="verdict bad";v.textContent=msg;}
+}
+function openThread(p,el){
   let field=el.querySelector(".notein");
+  const v=el.querySelector(".verdict");
   if(!field){
     field=document.createElement("input");
     field.className="notein"; field.type="text";
@@ -1029,82 +587,134 @@ function openThread(a,el){
       const note=field.value.trim(); if(!note) return;
       field.value="";
       try{
-        await ask({action:"plan_comment",plan_id:a.id,body:note,author:"owner"});
-        verdict.className="verdict";
-        verdict.textContent="said — it stays here until you decide";
-        load().then(paint).catch(()=>{});
-      }catch(e){
-        verdict.className="verdict bad";
-        verdict.textContent="not sent — "+e.message;
-      }
+        await ask({action:"plan_comment",plan_id:p.id,body:note,author:"owner"});
+        if(v){v.className="verdict";v.textContent="said — it stays here until you decide";}
+      }catch(e){ if(v){v.className="verdict bad";v.textContent="not sent — "+e.message;} }
     });
   }
   field.focus();
 }
-async function send(a,choice,note,el){
-  const verdict=el.querySelector(".verdict");
-  const btns=[...el.querySelectorAll("[data-v]")];
+async function send(p,choice,el){
+  const v=el&&el.querySelector&&el.querySelector(".verdict");
+  const btns=el&&el.querySelectorAll?[...el.querySelectorAll("[data-v]")]:[];
   try{
-    await ask({action:"plan_decide",plan_id:a.id,choice:choice,note:note||undefined});
-    el.classList.add("decided");
-    verdict.className="verdict";
-    verdict.textContent = choice==="approve" ? "proceeding · struck on the register"
-      : choice==="request_changes" ? "changes requested"
-      : "held";
-    setTimeout(()=>{load().then(paint).catch(()=>{});},1400);
+    await ask({action:"plan_decide",plan_id:p.id,choice:choice});
+    if(el) el.classList.add("decided");
+    if(v){v.className="verdict";
+      v.textContent = choice==="approve" ? "proceeding · in hand"
+        : choice==="hold" ? "held"
+        : choice==="reject" ? "dropped"
+        : "changes requested";}
+    setTimeout(()=>refresh(),900);
   }catch(e){
     btns.forEach(b=>b.disabled=false);
-    verdict.className="verdict bad";
-    verdict.textContent="not accepted — "+e.message;
+    if(v){v.className="verdict bad";v.textContent="not accepted — "+e.message;}
   }
 }
 
-/* ---------- fill the page ---------- */
-function paint(S){
-  const A=S.aligned||{};
-  const bad=s=>(S.errors||[]).includes(s);
-  $("r-struck").textContent=num(S.struck); $("c-struck").textContent=num(S.struck);
-  $("r-hand").textContent=num(S.inHand);   $("c-hand").textContent=num(S.inHand);
-  $("r-wait").textContent=num(S.waiting);  $("c-wait").textContent=num(S.waiting);
-  $("c-next").textContent=bad("missions")?"—":(S.next||[]).length;
-  $("c-reg").textContent=bad("decisions")?"—":(S.decisions||[]).length;
-  $("c-align").textContent=A.written?num(A.onPurpose):"·";
-  $("hand-a-name").textContent=S.localName;
-  $("hand-a-state").textContent=num(S.struck)+" struck";
-
-  const st=$("stamp-align");
-  st.innerHTML = A.written
-    ? "ALIGNED <b>"+num(A.onPurpose)+" ON YOUR PURPOSE</b>"
-    : "ONE RING <b>· PURPOSE NOT WRITTEN</b>";
-  $("stamp-state").innerHTML="READ <b>"+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+"</b>";
-  $("caption").textContent = A.written
-    ? "One ring, centred on what you said you are for"
-    : "One ring — and no purpose written yet. Activity is not a purpose; write yours and the centre fills";
-  /* Say what is held back, rather than silently dropping it. */
-  const nb=S.boards;
-  const scope = (S.held!=null&&nb!=null)
-    ? " · "+nb+" BOARD"+(nb===1?"":"S")+" · "+S.held+" HELD INTERNAL"
-    : "";
-  const failed=S.errors||[];
-  $("provenance").textContent = failed.length
-    ? ("READ FROM THIS BRAIN'S OWN RECORD · UNAVAILABLE: "+failed.join(", ").toUpperCase())
-    : "READ FROM THIS BRAIN'S OWN RECORD"+scope;
-  /* A footnote loses to a wall of numbers. If anything could not be read, the
-     caption — the loudest line on the page — says so, in words, before the eye
-     reaches a single withheld count. The numbers say "—", never 0. */
-  if(failed.length){
-    setState("This page could not read part of this Brain's record — "
-      +failed.join(", ")+". Counts are withheld, not zero. Retrying every minute.");
-  }
-  build(S); seals(S); aligned(S); items(S); next(S); asks(S); register(S); stream(S);
+/* ============================================================
+   SKILLS
+   ============================================================ */
+const SK_PAGE=120;
+function skillCat(s){
+  const p=String(s.path||"");
+  const m=p.split("/skills/")[1]||"";
+  const parts=m.split("/");
+  return parts.length>1?parts[0]:"general";
+}
+function renderSkills(){
+  const q=M.skillFilter.trim().toLowerCase();
+  const all=M.skills;
+  const hits=q?all.filter(s=>(String(s.name)+" "+skillCat(s)).toLowerCase().includes(q)):all;
+  const unreadSkills=!!(M.bad&&M.bad("skills"));
+  $("sk-total").textContent=M.skillsOk?num(all.length):"—";
+  $("sk-count").textContent=hits.length+" of "+all.length+" shown";
+  const grid=$("sk-grid"); grid.innerHTML="";
+  hits.slice(0,SK_PAGE).forEach(s=>{
+    const d=document.createElement("div");
+    d.className="sk";
+    d.title=(s.name||"")+(s.trusted?" · trusted":" · untrusted")+" · "+skillCat(s);
+    d.innerHTML='<i class="tb'+(s.trusted?"":" nt")+'"></i><span class="nm">'+esc(s.name||"")+'</span>'
+      +'<span class="cat">'+esc(skillCat(s))+'</span>';
+    grid.appendChild(d);
+  });
+  if(unreadSkills) grid.innerHTML='<div class="empty bad">could not read the skill list on this Brain</div>';
+  else if(!hits.length) grid.innerHTML='<div class="empty">nothing matches “'+esc(M.skillFilter)+'”</div>';
+  $("sk-more").textContent = hits.length>SK_PAGE
+    ? (hits.length-SK_PAGE)+" more — narrow the search to see them" : "";
 }
 
-load().then(paint).catch(e=>{
-  setState("Could not read this Brain's record — "+e.message);
-  $("provenance").textContent="READ FROM THIS BRAIN'S OWN RECORD · FAILED";
-});
-setInterval(()=>{ load().then(paint).catch(()=>{}); }, 60000);
+/* ============================================================
+   FILL
+   ============================================================ */
+function paint(){
+  const weeks=weeksBack(12);
+  const unreadPlans=!!(M.bad&&M.bad("plans"));
+  const cDone=unreadPlans?[]:seriesCompleted(M.plans,weeks);
+  const cWait=unreadPlans?[]:seriesWaiting(M.plans,weeks);
+  drawChart($("chart-done"),cDone,weeks,{stroke:"#DCBA80",fill:"rgba(220,186,128,.13)",unread:unreadPlans});
+  drawChart($("chart-wait"),cWait,weeks,{stroke:"#FFB454",fill:"rgba(255,180,84,.11)",unread:unreadPlans});
+  $("ch-done-n").textContent=unreadPlans?"—":cDone.reduce((a,b)=>a+b,0);
+  $("ch-wait-n").textContent=unreadPlans?"—":num(M.waitingN);
+  $("done-total").textContent="12 weeks · "+cDone.reduce((a,b)=>a+b,0)+" total";
+  $("wait-note").textContent="derived from plan timestamps";
 
+  /* Hardware delivered. Same rule as everything else on this page: a ledger that could not be
+     read is an em dash and a stated reason, never a zero. */
+  const unreadDl=!!(M.bad&&M.bad("deliveries"));
+  const units=Array.isArray(M.units)?M.units:[];
+  const cDel=unreadDl?[]:seriesDelivered(units,weeks);
+  drawChart($("chart-cd"),cDel,weeks,{stroke:"#C2C8D2",fill:"rgba(194,200,210,.12)",unread:unreadDl});
+  $("cd-total").textContent=unreadDl?"—":num(units.length);
+  $("cd-week").textContent=unreadDl?"—":num(countSince(units,weeks[weeks.length-1].start.getTime()));
+  $("cd-30").textContent=unreadDl?"—":num(countSince(units,Date.now()-30*DAY));
+  $("cd-ytd").textContent=unreadDl?"—":num(countSince(units,new Date(new Date().getFullYear(),0,1).getTime()));
+  const lastUnit=units[0];
+  $("cd-last").textContent=unreadDl?"could not read the delivery ledger"
+    :(lastUnit?("last out · "+lastUnit.recipient+" · "+lastUnit.shipped):"no units shipped yet");
+
+  /* A source that FAILED is not a source that is EMPTY. Where the record did not
+     answer, the number is an em dash and the line under it says why — never a 0,
+     which the owner reads as "I have done nothing". */
+  $("c-struck").textContent=unreadPlans?"—":num(M.struck);
+  $("c-hand").textContent=unreadPlans?"—":num(M.inHandN);
+  $("c-wait").textContent=unreadPlans?"—":num(M.waitingN);
+  $("c-struck-sub").textContent=unreadPlans?"could not read the record"
+    :M.done.length+" plans · "+M.doneCards+" board cards";
+  $("c-hand-sub").textContent=unreadPlans?"could not read the record"
+    :M.inHand.length+" approved · "+M.runCards+" moving";
+  $("c-wait-sub").textContent=unreadPlans?"could not read the record"
+    :M.waiting.length+" to review"+(M.held.length?" · "+M.held.length+" held":"");
+
+  renderBoard();
+  renderSkills();
+
+  /* The failure goes on the page's loudest status line, not into a footnote. */
+  if(M.errors.length){
+    $("asof").className="bad";
+    $("asof").innerHTML="<b>COULD NOT READ: "+esc(M.errors.join(", "))+"</b>";
+  }else{
+    $("asof").className="";
+    $("asof").textContent=new Date().toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"})+" read";
+  }
+  $("foot-state").textContent = M.errors.length
+    ? "Unavailable: "+M.errors.join(", ")
+    : "Read from this Brain's own record";
+}
+
+async function refresh(){
+  try{
+    const next=await load();
+    M={...M,...next};
+    paint();
+  }catch(e){
+    $("foot-state").textContent="could not read this Brain's record — "+e.message;
+  }
+}
+
+$("sk-q").addEventListener("input",ev=>{M.skillFilter=ev.target.value;renderSkills();});
+refresh();
+setInterval(()=>{ if(!document.hidden) refresh(); },60000);
 </script>
 </body>
 </html>
