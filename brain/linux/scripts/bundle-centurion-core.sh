@@ -27,6 +27,7 @@ tar -C "${ROOT}" \
   --exclude='node_modules' \
   --exclude='brain/target' \
   --exclude='brain/linux/dist' \
+  --exclude='brain/linux/packaging/fedora/rpmbuild' \
   --exclude='brain/dist' \
   --exclude='desktop-native' \
   --exclude='./web-dashboard' \
