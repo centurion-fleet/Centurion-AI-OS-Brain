@@ -4159,17 +4159,57 @@ fn refresh_assistant_name_async(
     });
 }
 
-/// Pin the transcript to the newest message.
+/// Bottom-most laid-out widget under the transcript scroller.
+///
+/// Pinning is measured against this widget, so it has to be the genuine last
+/// thing on screen — walking to the deepest last visible child keeps the pin
+/// correct whether the final row is a bubble, a code block or the tail spacer.
+fn transcript_bottom_widget(message_scroll: &gtk::ScrolledWindow) -> Option<gtk::Widget> {
+    let mut widget = message_scroll.child()?;
+    loop {
+        match widget.last_child() {
+            Some(child) if child.is_visible() => widget = child,
+            _ => return Some(widget),
+        }
+    }
+}
+
+/// How far the end of the transcript sits below the bottom of the viewport.
+/// Positive means the tail is hidden; negative means there is room to spare.
+fn transcript_overflow(message_scroll: &gtk::ScrolledWindow) -> Option<f64> {
+    let adj = message_scroll.vadjustment();
+    let bounds = transcript_bottom_widget(message_scroll)?.compute_bounds(message_scroll)?;
+    let bottom = f64::from(bounds.y() + bounds.height());
+    if bottom <= 0.0 {
+        // Not allocated yet — no reliable geometry to measure against.
+        return None;
+    }
+    Some(bottom - adj.page_size())
+}
+
 fn scroll_chat_to_latest(
     message_scroll: &gtk::ScrolledWindow,
     programmatic: &Rc<Cell<bool>>,
 ) {
-    // Pin via the ScrolledWindow adjustment — the transcript box is not a
-    // scrollable widget, so this is the only scroller in play.
     programmatic.set(true);
     let adj = message_scroll.vadjustment();
-    let target = (adj.upper() - adj.page_size()).max(adj.lower());
-    adj.set_value(target);
+    let lowest = (adj.upper() - adj.page_size()).max(adj.lower());
+    // Measure the real geometry of the last row rather than trusting
+    // `upper - page_size`. While a reply wraps into new lines the adjustment's
+    // `upper` trails layout by a frame or more, so a pin computed from it lands
+    // short and leaves the last lines behind the composer — the complaint of
+    // 1 Dec 2026. The painted bounds answer the question that matters: is the
+    // end of the transcript inside the viewport, and if not, by how much.
+    let target = match transcript_overflow(message_scroll) {
+        Some(overflow) if overflow.abs() > 0.5 => {
+            (adj.value() + overflow).clamp(adj.lower(), lowest)
+        }
+        Some(_) => adj.value(),
+        None => lowest,
+    };
+    if (adj.value() - target).abs() > 0.5 {
+        adj.set_value(target);
+    }
     let programmatic = programmatic.clone();
     glib::idle_add_local_once(move || {
         programmatic.set(false);
@@ -4177,9 +4217,10 @@ fn scroll_chat_to_latest(
 }
 
 /// Ask for the bottom now and again as layout settles. A reply lands in several
-/// passes (row append, then label wrap, then streamed tokens) and the
-/// adjustment's `upper` only grows once layout has run, so one call is not
-/// enough — every chat app re-pins for a few frames.
+/// passes (row append, then label wrap, then streamed tokens) and the layout
+/// only reaches its final height a few frames later, so one call is not enough.
+/// The tail keeps re-pinning past the last token so the reply cannot come to
+/// rest with its last lines still behind the composer.
 fn schedule_scroll_to_latest(
     message_scroll: &gtk::ScrolledWindow,
     follow_bottom: &Rc<Cell<bool>>,
@@ -4188,7 +4229,7 @@ fn schedule_scroll_to_latest(
     follow_bottom.set(true);
     scroll_chat_to_latest(message_scroll, programmatic);
 
-    for delay_ms in [16u64, 60, 150, 400, 900] {
+    for delay_ms in [16u64, 60, 150, 400, 900, 1400, 2000] {
         let message_scroll = message_scroll.clone();
         let follow_bottom = follow_bottom.clone();
         let programmatic = programmatic.clone();
@@ -4225,19 +4266,14 @@ fn wire_follow_bottom_scroll(
     adj.connect_changed({
         let follow_bottom = follow_bottom.clone();
         let programmatic = programmatic.clone();
-        move |adj| {
+        let message_scroll = message_scroll.clone();
+        move |_adj| {
             if !follow_bottom.get() {
                 return;
             }
-            let target = (adj.upper() - adj.page_size()).max(adj.lower());
-            if (adj.value() - target).abs() > 0.5 {
-                programmatic.set(true);
-                adj.set_value(target);
-                let programmatic = programmatic.clone();
-                glib::idle_add_local_once(move || {
-                    programmatic.set(false);
-                });
-            }
+            // Content grew or the viewport resized: re-pin against the measured
+            // bottom rather than a possibly stale `upper`.
+            scroll_chat_to_latest(&message_scroll, &programmatic);
         }
     });
 
@@ -4247,13 +4283,15 @@ fn wire_follow_bottom_scroll(
         let last_upper = last_upper.clone();
         let message_scroll = message_scroll.clone();
         move |adj| {
-            if programmatic.get() {
-                return;
-            }
-            let target = (adj.upper() - adj.page_size()).max(adj.lower());
             let upper_now = adj.upper();
             let prev_upper = last_upper.replace(upper_now);
             let resized = prev_upper.is_nan() || (upper_now - prev_upper).abs() > 0.5;
+            // Record `upper` before the programmatic check: a pin we issued
+            // ourselves still has to leave a usable baseline, or the owner's
+            // next wheel scroll reads as a resize and snaps back to the bottom.
+            if programmatic.get() {
+                return;
+            }
             if resized {
                 // The transcript grew or shrank: keep chasing if we were chasing.
                 if follow_bottom.get() {
@@ -4261,8 +4299,10 @@ fn wire_follow_bottom_scroll(
                 }
                 return;
             }
-            // A real user scroll: near the bottom means follow, away means stop.
-            follow_bottom.set(adj.value() >= target - NEAR_BOTTOM_PX);
+            // A real user scroll: near the bottom means keep following, away
+            // means stop until they send again or hit "Jump to latest".
+            let lowest = (adj.upper() - adj.page_size()).max(adj.lower());
+            follow_bottom.set(adj.value() >= lowest - NEAR_BOTTOM_PX);
         }
     });
 }
