@@ -11,7 +11,7 @@
   "license": "Proprietary",
   "distribution": {
     "uvx": {
-      "package": "centurionai-os[acp]==7.1.2",
+      "package": "centurionai-os[acp]==7.2.0",
       "args": [
         "centurion-acp"
       ]
