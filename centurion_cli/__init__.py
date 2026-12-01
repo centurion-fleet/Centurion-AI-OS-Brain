@@ -18,7 +18,7 @@ Provides subcommands for:
 import os
 import sys
 
-__version__ = "7.1.3"
+__version__ = "7.2.0"
 __release_date__ = "2026.9.28"
 
 

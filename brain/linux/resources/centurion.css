@@ -795,3 +795,39 @@ alertdialog button.flat {
 /* ForceDark is on. Do not remap tokens for prefers-color-scheme: light —
    that painted dark ink onto dark dialogs. Restore the light map only when
    ForceDark is lifted. */
+
+/* ── Skills tab ─────────────────────────────────────────────────────── */
+.centurion-skills-group {
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: @centurion_muted;
+  padding: 12px 10px 2px 10px;
+}
+
+.centurion-skills-list row {
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+
+.centurion-skills-list row:selected {
+  background: alpha(@centurion_accent, 0.18);
+}
+
+.centurion-skills-row-name {
+  font-weight: 600;
+  color: @centurion_fg;
+}
+
+.centurion-skills-row-desc {
+  font-size: 0.86em;
+  color: @centurion_muted;
+}
+
+.centurion-skills-body,
+.centurion-skills-body text {
+  font-family: monospace;
+  font-size: 12.5px;
+  background: alpha(#000, 0.18);
+  color: @centurion_fg;
+}

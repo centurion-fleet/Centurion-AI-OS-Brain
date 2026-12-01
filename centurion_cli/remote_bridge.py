@@ -320,6 +320,8 @@ def handle_request(
         return _handle_plugin_list(request_id)
     if action == "tools_skills_snapshot":
         return _handle_tools_skills_snapshot(request_id)
+    if action == "skills_catalogue":
+        return _handle_skills_catalogue(request_id)
     if action == "ops_glance":
         return _handle_ops_glance(request_id)
     if action == "client_plugin_cards":
@@ -5904,6 +5906,153 @@ def _handle_plugin_list(request_id: str) -> dict[str, Any]:
         }
     except Exception as exc:
         return _error_response(request_id, action="plugin_list", exc=exc)
+
+
+_SKILL_BODY_CAP = 240_000
+
+
+def _skill_roots() -> list[tuple[str, "Path"]]:
+    """Every root that can hold a SKILL.md, most authoritative first.
+
+    ``brain`` is the owner's own library (``~/.centurion/skills``) — the skills
+    this Brain actually carries and Titus writes into. ``bundled`` is what ships
+    in the package, listed for completeness but never presented as self-built.
+    """
+    from pathlib import Path as _Path
+
+    from centurion_constants import get_centurion_home
+
+    roots: list[tuple[str, Any]] = [("brain", get_centurion_home() / "skills")]
+    try:
+        import centurion_cli as _pkg
+
+        repo_root = _Path(_pkg.__file__).resolve().parent.parent
+        for sub in ("skills", "optional-skills"):
+            candidate = repo_root / sub
+            if candidate.is_dir():
+                roots.append(("bundled", candidate))
+    except Exception:
+        logger.debug("skills_catalogue: bundled roots unavailable", exc_info=True)
+    return roots
+
+
+def _skill_frontmatter(text: str) -> dict[str, Any]:
+    """Read the YAML block at the top of a SKILL.md. Never raises."""
+    if not text.startswith("---"):
+        return {}
+    end = text.find("\n---", 3)
+    if end == -1:
+        return {}
+    block = text[3:end]
+    try:
+        import yaml
+
+        data = yaml.safe_load(block)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        meta: dict[str, Any] = {}
+        for line in block.splitlines():
+            if line[:1] in (" ", "\t", "") or ":" not in line:
+                continue
+            key, _, value = line.partition(":")
+            meta[key.strip()] = value.strip().strip("\"'")
+        return meta
+
+
+def _handle_skills_catalogue(request_id: str) -> dict[str, Any]:
+    """Every skill on this Brain, with its text, for the Skills tab.
+
+    Content is returned inline (capped) so the tab needs exactly one bridge
+    call: 238 skills are ~2 MB and the owner expects a click to be instant, not
+    a Python round trip per row.
+    """
+    try:
+        from datetime import datetime, timezone
+
+        skills: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for source, root in _skill_roots():
+            if not root.is_dir():
+                continue
+            for path in sorted(root.rglob("SKILL.md")):
+                parts = set(path.parts)
+                if ".hub" in parts or ".archive" in parts or ".curator_backups" in parts:
+                    continue
+                name = path.parent.name
+                if not name or name in seen:
+                    continue
+                try:
+                    raw = path.read_text(encoding="utf-8", errors="replace")
+                    stat = path.stat()
+                except OSError:
+                    continue
+                seen.add(name)
+                meta = _skill_frontmatter(raw)
+                try:
+                    rel = path.parent.relative_to(root)
+                    category = rel.parts[0] if len(rel.parts) > 1 else "uncategorised"
+                except ValueError:
+                    category = "uncategorised"
+                description = str(meta.get("description") or "").strip()
+                if not description:
+                    # Fall back to the first prose line so no row is blank.
+                    for line in raw.splitlines():
+                        stripped = line.strip()
+                        if stripped and not stripped.startswith(("#", "---", "|", "name:", "description:")):
+                            description = stripped.lstrip("*-_ ").strip()
+                            break
+                linked: list[str] = []
+                for sub in ("references", "templates", "scripts", "assets"):
+                    subdir = path.parent / sub
+                    if subdir.is_dir():
+                        linked.extend(
+                            str(p.relative_to(path.parent))
+                            for p in sorted(subdir.rglob("*"))
+                            if p.is_file()
+                        )
+                truncated = len(raw) > _SKILL_BODY_CAP
+                skills.append(
+                    {
+                        "name": name,
+                        "title": str(meta.get("name") or name),
+                        "description": description[:400],
+                        "category": category,
+                        "source": source,
+                        "trusted": source == "brain",
+                        "path": str(path),
+                        "bytes": stat.st_size,
+                        "lines": raw.count("\n") + 1,
+                        "updated": datetime.fromtimestamp(
+                            stat.st_mtime, tz=timezone.utc
+                        ).isoformat(timespec="seconds"),
+                        "linked_files": linked[:80],
+                        "truncated": truncated,
+                        "content": raw[:_SKILL_BODY_CAP],
+                    }
+                )
+
+        skills.sort(key=lambda s: (s["category"].lower(), s["name"].lower()))
+        categories: dict[str, int] = {}
+        for entry in skills:
+            categories[entry["category"]] = categories.get(entry["category"], 0) + 1
+        return {
+            "id": request_id,
+            "ok": True,
+            "action": "skills_catalogue",
+            "count": len(skills),
+            "category_count": len(categories),
+            "categories": [
+                {"name": name, "count": count}
+                for name, count in sorted(categories.items(), key=lambda kv: kv[0].lower())
+            ],
+            "total_bytes": sum(int(s["bytes"]) for s in skills),
+            "total_lines": sum(int(s["lines"]) for s in skills),
+            "self_built": sum(1 for s in skills if s["trusted"]),
+            "bundled": sum(1 for s in skills if not s["trusted"]),
+            "skills": skills,
+        }
+    except Exception as exc:
+        return _error_response(request_id, action="skills_catalogue", exc=exc)
 
 
 def _handle_tools_skills_snapshot(request_id: str) -> dict[str, Any]:

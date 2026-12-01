@@ -46,6 +46,16 @@ mod brain_update;
     clippy::too_many_lines
 )]
 mod chat_page;
+#[cfg(target_os = "linux")]
+#[allow(
+    dead_code,
+    unused_imports,
+    clippy::assigning_clones,
+    clippy::map_unwrap_or,
+    clippy::needless_pass_by_value,
+    clippy::too_many_lines
+)]
+mod skills_page;
 mod discuss;
 #[cfg(target_os = "linux")]
 #[allow(
@@ -1857,6 +1867,7 @@ The Brain here is the product; the phone is the remote.",
         let settings_scroll = you_nav;
 
         let (chat, chat_handle) = build_chat_page();
+        let (skills, skills_handle) = crate::skills_page::build();
 
         let stack = gtk::Stack::builder()
             .transition_type(gtk::StackTransitionType::Crossfade)
@@ -1898,10 +1909,12 @@ The Brain here is the product; the phone is the remote.",
 
         stack.add_titled(&chat, Some("chat"), "Chat");
         stack.add_titled(&home, Some("missions"), "Stillpoint");
+        stack.add_titled(&skills, Some("skills"), "Skills");
         stack.add_titled(&settings_scroll, Some("settings"), "You");
         stack.set_visible_child_name("missions");
         chat.set_vexpand(true);
         home.set_vexpand(true);
+        skills.set_vexpand(true);
         settings_scroll.set_vexpand(true);
         settings_scroll.set_hexpand(true);
 
@@ -1910,6 +1923,7 @@ The Brain here is the product; the phone is the remote.",
             &[
                 ("chat", "Chat"),
                 ("missions", "Stillpoint"),
+                ("skills", "Skills"),
                 ("settings", "You"),
             ],
         );
@@ -2095,6 +2109,7 @@ The Brain here is the product; the phone is the remote.",
         let tab_home_badge = refresh_home_badge.clone();
         let tab_chat_badge = refresh_chat_badge.clone();
         let tab_home_handle = home_handle.clone();
+        let tab_skills_handle = skills_handle.clone();
         let tab_settings_rows = settings_rows.clone();
         stack.connect_visible_child_name_notify(move |stack| {
             if stack.visible_child_name().as_deref() == Some("settings") {
@@ -2103,6 +2118,9 @@ The Brain here is the product; the phone is the remote.",
                 refresh_settings_rows_async(&tab_settings_rows, true);
             }
             let missions_visible = stack.visible_child_name().as_deref() == Some("missions");
+            if stack.visible_child_name().as_deref() == Some("skills") {
+                tab_skills_handle.ensure_loaded();
+            }
             tab_home_handle.notify_tab_visible(missions_visible);
             if missions_visible {
                 tab_home_handle.refresh();
