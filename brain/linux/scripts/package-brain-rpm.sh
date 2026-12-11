@@ -68,6 +68,10 @@ RPM_VERSION="${VERSION}"
 # Override with CENTURION_BRAIN_RELEASE=2.
 RPM_RELEASE="${CENTURION_BRAIN_RELEASE:-1}"
 ARCH="$(uname -m)"
+# The bundled venv is pinned to this exact interpreter by
+# bundle-centurion-core.sh, so the RPM must require that versioned package —
+# a bare `python3` lets dnf move the host to 3.15 under a 3.14 venv.
+PYMINOR_REQ="$(python3 -c 'import sys; print("%d" % sys.version_info[1])')"
 case "${ARCH}" in
   x86_64|amd64) ARCH="x86_64" ;;
   aarch64|arm64) ARCH="aarch64" ;;
@@ -258,7 +262,7 @@ Requires:       libadwaita
 Requires:       webkitgtk6.0
 Requires:       libsoup3
 Requires:       hicolor-icon-theme
-Requires:       python3
+Requires:       python3.${PYMINOR_REQ}
 Requires:       nodejs
 
 %description
