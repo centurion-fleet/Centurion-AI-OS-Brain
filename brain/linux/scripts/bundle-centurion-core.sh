@@ -106,6 +106,35 @@ cfg.write_text("\n".join(lines) + "\n", encoding="utf-8")
 PY
 fi
 
+# ---------------------------------------------------------------------------
+# Pin the venv interpreter to the EXACT versioned binary it was built against.
+#
+# `python3 -m venv` writes bin/python3 -> /usr/bin/python3: a GENERIC symlink.
+# When the host later moves python3 (Fedora 44 -> 45 took 3.14 -> 3.15) that
+# symlink silently re-points while lib/python3.<old>/site-packages — including
+# every C extension tagged cpython-3<old> (cffi, cryptography) — stays where it
+# was. Pure-Python packages still import, so nothing looks broken, but the C
+# extensions refuse: vault autounlock fails and the licence check reports
+# "unactivated". Verified 11 Dec 2026: centurion-brain-7.2.0-1.fc44 on a
+# 7.3.8-300.fc45 host (gateway ran 3.15 on cp314 binaries).
+#
+# Pin to the versioned path so an OS update can never drift the runtime under a
+# built venv. The RPM must also Require python3.<X> so the binary is guaranteed
+# present — see packaging/fedora and PYTHON_PIN below.
+PYVER="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+PYMINOR="${PYVER#*.}"
+PYBIN="/usr/bin/python3.${PYMINOR}"
+if [[ ! -x "${PYBIN}" ]]; then
+  echo "ERROR: ${PYBIN} not found — cannot pin the venv interpreter." >&2
+  exit 1
+fi
+ln -sf "${PYBIN}" "${VENV_DST}/bin/python"
+ln -sf "${PYBIN}" "${VENV_DST}/bin/python3"
+ln -sf "${PYBIN}" "${VENV_DST}/bin/python3.${PYMINOR}"
+echo "Pinned venv interpreter -> ${PYBIN} (python ${PYVER})"
+# For the RPM spec: emit the exact Requires the package needs.
+printf 'python3.%s\n' "${PYMINOR}" > "${DEST_ROOT}/PYTHON_PIN"
+
 # Marker for launcher / support.
 printf '%s\n' "full-rpm" > "${DEST_ROOT}/INSTALL_KIND"
 chmod 0644 "${DEST_ROOT}/INSTALL_KIND"
