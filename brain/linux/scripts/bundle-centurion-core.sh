@@ -52,6 +52,21 @@ tar -C "${ROOT}" \
 
 echo "Creating venv at ${VENV_DST}…"
 python3 -m venv "${VENV_DST}"
+# Fedora 45 splits purelib (lib/) from platlib (lib64/), so a build there makes
+# venv/lib64 a REAL DIRECTORY — while every earlier build shipped it as a
+# symlink to lib. rpm will not swap one type for the other: the upgrade dies
+# with "file /usr/lib/centurion/venv/lib64 ... conflicts with file from package
+# centurion-brain-<old>" before any scriptlet runs, so no %pre can rescue it.
+# Normalise to a symlink BEFORE pip install so the payload lands in lib/ and
+# this package ships the same type as its predecessors. %posttrans recreates
+# the link in case anything removes it (see package-brain-rpm.sh).
+if [[ -L "${VENV_DST}/lib64" ]]; then
+  rm -f "${VENV_DST}/lib64"
+elif [[ -d "${VENV_DST}/lib64" ]]; then
+  cp -a "${VENV_DST}/lib64/." "${VENV_DST}/lib/" 2>/dev/null || true
+  rm -rf "${VENV_DST}/lib64"
+fi
+ln -sfn lib "${VENV_DST}/lib64"
 "${VENV_DST}/bin/pip" install --upgrade pip wheel setuptools
 # Core + Brain-critical extras. System venv is root-owned after RPM install,
 # so lazy pip install at runtime fails for customers — preinstall here.

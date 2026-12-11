@@ -303,6 +303,18 @@ if command -v update-mime-database >/dev/null 2>&1; then
   update-mime-database %{_datadir}/mime >/dev/null 2>&1 || :
 fi
 
+%posttrans
+# venv/lib64 must remain a SYMLINK to lib. Fedora 45 builds create it as a real
+# directory while every package before 7.2.1 shipped the symlink, and rpm will
+# not swap one file type for the other — the upgrade aborts with a file
+# conflict before any scriptlet runs, so a %pre cannot rescue it. The bundler
+# normalises it at build time; this recreates the link if anything removed it.
+# Written with literal paths: this spec is an UNQUOTED heredoc, so a
+# dollar-brace expression here would be expanded at build time.
+if [ ! -e /usr/lib/centurion/venv/lib64 ] && [ ! -L /usr/lib/centurion/venv/lib64 ]; then
+  ln -s lib /usr/lib/centurion/venv/lib64 >/dev/null 2>&1 || :
+fi
+
 %postun
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database %{_datadir}/applications >/dev/null 2>&1 || :
