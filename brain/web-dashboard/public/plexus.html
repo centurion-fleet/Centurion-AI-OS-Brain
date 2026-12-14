@@ -1019,7 +1019,10 @@ var lastDraw = 0;
    A foot that is still reaching is drawn lifted; one that has landed
    brightens the node under it. Speed of the legs is the speed of the read. */
 var SPIDER = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, dwell: 0, legs: null, primed: false,
-               targetHub: null, hubs: null, hubStamp: -1, sx: 0, sy: 0, vsx: 0, vsy: 0, anchored: false };
+               targetHub: null, hubs: null, hubStamp: -1, sx: 0, sy: 0, vsx: 0, vsy: 0, anchored: false,
+               ang: -Math.PI / 2, trail: [], lastTrail: 0 };
+
+var TRAIL_LIFE = 40000;      /* ms — long enough to hold several jumps */
 
 function spiderHubs() {
   if (!SPIDER.hubs || SPIDER.hubStamp !== STATE.nodes.length) {
@@ -1039,6 +1042,7 @@ function spiderHubs() {
    toward what is being read. */
 function spiderJump(h) {
   SPIDER.targetHub = h;
+  SPIDER.rush = Math.max(SPIDER.rush || 0, 0.55);   /* a jump is a crossing, not a stroll */
   var sgn = Math.random() < 0.5 ? -1 : 1;
   var hubs = spiderHubs();
   for (var i = 0; i < hubs.length; i++) {
@@ -1121,15 +1125,38 @@ function spiderUpdate(dt) {
   SPIDER.anchored = true;
   SPIDER.sx = ax; SPIDER.sy = ay;
 
+  /* the trail: where the body has been, held ~18s so at least three jumps
+     stay visible behind it, each point fading out as it ages */
+  var nowT = performance.now();
+  if (!SPIDER.lastTrail || nowT - SPIDER.lastTrail > 60) {
+    SPIDER.lastTrail = nowT;
+    SPIDER.trail.push({ x: ax, y: ay, t: nowT });
+  }
+  var cutT = nowT - TRAIL_LIFE;
+  while (SPIDER.trail.length && SPIDER.trail[0].t < cutT) SPIDER.trail.shift();
+  if (SPIDER.trail.length > 700) SPIDER.trail.splice(0, SPIDER.trail.length - 700);
+
   var i, n, h, hub;
   var hubs = spiderHubs();
   for (i = 0; i < STATE.nodes.length; i++) STATE.nodes[i]._lit = 0;
   for (i = 0; i < hubs.length; i++) { hubs[i]._hit = 0; }
 
-  /* eight legs on each side, fanned downward from the body in screen space */
+  /* the legs reach AHEAD, toward what the spider is about to read: the fan is
+     centred on the bearing to the current target, not straight down. As feet
+     land on that cloud they pull the body in behind them. */
+  var tpv = project({ x: SPIDER.tx, y: SPIDER.ty, z: SPIDER.tz });
+  var wantAng = Math.atan2(tpv.y - ay, tpv.x - ax);
+  if (!isFinite(wantAng)) wantAng = SPIDER.ang;
+  var da = wantAng - SPIDER.ang;
+  while (da > Math.PI) da -= Math.PI * 2;
+  while (da < -Math.PI) da += Math.PI * 2;
+  SPIDER.ang += da * Math.min(1, 1 - Math.exp(-dt / 420));
+
+  var grip = 0;
+  /* eight legs on each side, fanned forward from the body in screen space */
   for (i = 0; i < 16; i++) {
     var L = SPIDER.legs[i];
-    var ang = Math.PI / 2 + L.side * (0.30 + L.idx * 0.20);
+    var ang = SPIDER.ang + L.side * (0.15 + L.idx * 0.185);
     var dx = Math.cos(ang), dy = Math.sin(ang);
     var best = null, bestD = 1e9;
     for (var j = 0; j < STATE.nodes.length; j++) {
@@ -1137,7 +1164,7 @@ function spiderUpdate(dt) {
       if (n.behind || n.id === "core") continue;
       var vx = n.sx - ax, vy = n.sy - ay;
       var d = Math.sqrt(vx * vx + vy * vy);
-      if (d < 16 || d > 520) continue;
+      if (d < 16 || d > 620) continue;
       var ca = (vx * dx + vy * dy) / d;                  /* cos to this leg's ray */
       if (ca < 0.94) continue;
       var score = d - ca * 60;
@@ -1145,7 +1172,7 @@ function spiderUpdate(dt) {
     }
     var tx2, ty2;
     if (best) { tx2 = best.sx; ty2 = best.sy; }
-    else { tx2 = ax + dx * (70 + L.idx * 14); ty2 = ay + dy * (70 + L.idx * 14); }
+    else { tx2 = ax + dx * (92 + L.idx * 18); ty2 = ay + dy * (92 + L.idx * 18); }
     if (!L.fx && !L.fy) { L.fx = tx2; L.fy = ty2; }
     L.fx += (tx2 - L.fx) * 0.20;
     L.fy += (ty2 - L.fy) * 0.20;
@@ -1153,10 +1180,22 @@ function spiderUpdate(dt) {
     L.reach = Math.min(1, Math.sqrt(Math.pow(tx2 - L.fx, 2) + Math.pow(ty2 - L.fy, 2)) / 26);
     if (best && L.reach < 0.22) {
       best._lit = 1;
-      /* a foot on a topic lights the CLOUD that topic lives in */
+      /* a foot on a topic lights the CLOUD that topic lives in, and a foot on
+         the cloud being read is a hand-hold: it pulls the body toward it */
       var hh = best.hub || (best.cluster ? best : null);
-      if (hh) hh._hit = (hh._hit || 0) + 1;
+      if (hh) {
+        hh._hit = (hh._hit || 0) + 1;
+        if (hh === SPIDER.targetHub) grip++;
+      }
     }
+  }
+
+  /* legs are pulling: the body is drawn toward the topic they have hold of */
+  if (grip) {
+    var pk = 1 - Math.exp(-dt * 0.00011 * grip);
+    SPIDER.x += (SPIDER.tx - SPIDER.x) * pk;
+    SPIDER.y += (SPIDER.ty - SPIDER.y) * pk;
+    SPIDER.z += (SPIDER.tz - SPIDER.z) * pk;
   }
 
   /* cloud glow and cloud spin, from where the spider is and where it just went */
@@ -1185,6 +1224,30 @@ function spiderUpdate(dt) {
     if (hub === SPIDER.targetHub) want += 0.16;
     hub._spinV += (want - hub._spinV) * sk;
     hub._spin += hub._spinV * dt * 0.001;
+  }
+}
+
+function drawSpiderTrail() {
+  var tr = SPIDER.trail;
+  if (!tr || tr.length < 2) return;
+  var nowT = performance.now();
+  for (var i = 1; i < tr.length; i++) {
+    var a = tr[i - 1], b = tr[i];
+    var age = (nowT - b.t) / TRAIL_LIFE;
+    if (age >= 1) continue;
+    var fade = Math.pow(1 - age, 1.7);
+    ctx.strokeStyle = rgba([214, 176, 122], 0.48 * fade);
+    ctx.lineWidth = 0.6 + 3.0 * fade;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    /* a fainter bead at every twelfth point, so the path reads as a
+       sequence of stops rather than a smudge */
+    if (i % 12 === 0) {
+      ctx.fillStyle = rgba([255, 206, 128], 0.42 * fade);
+      ctx.beginPath(); ctx.arc(b.x, b.y, 1.0 + 1.2 * fade, 0, 7); ctx.fill();
+    }
   }
 }
 
@@ -1441,7 +1504,8 @@ function frame(now) {
   if (Math.random() < 0.22) spawnPulse();
   if (pulses.length > 42) pulses.splice(0, pulses.length - 42);
 
-  /* the agent's legs reach across the field to the topics it is reading */
+  /* the agent's trail, then its legs reaching ahead to the topics it is reading */
+  drawSpiderTrail();
   drawSpiderLegs();
 
   /* nodes, far to near */
