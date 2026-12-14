@@ -1467,11 +1467,13 @@ function frame(now) {
     var rx = Math.max(17, (Math.sqrt(l1) * 1.75 + 9) * breathe);
     var ry = Math.max(14, (Math.sqrt(l2) * 1.75 + 9) * breathe);
 
-    /* a slight spill beyond the cell — the colour's own faint halo */
+    /* the colour's own halo, out past the cell edge — enough to read as a
+       lit body, not so much that neighbours add into one giant cloud */
     var hr = Math.max(18, hn.halo * hn.sc);
-    ctx.globalAlpha = Math.min(0.15, 0.055 * (1 - Math.min(1, Math.max(-1, hn.z / 1200)) * 0.5));
+    ctx.globalAlpha = Math.min(0.30, 0.14 * (1 - Math.min(1, Math.max(-1, hn.z / 1200)) * 0.5))
+                     * (1 + 0.5 * cglow);
     var hs = sprite(hn.pos.x < 0 ? "cluster" : "bundled", 52);
-    var hrr = Math.max(rx, ry) * 1.55;
+    var hrr = Math.max(rx, ry) * 1.42;
     ctx.drawImage(hs, ecx - hrr, ecy - hrr, hrr * 2, hrr * 2);
     ctx.globalAlpha = 1;
 
@@ -1481,26 +1483,18 @@ function frame(now) {
                 Math.min(255, Math.round(cbase[1] * jit)),
                 Math.min(255, Math.round(cbase[2] * jit))];
 
-    /* knock back whatever glow is behind this cell, so neighbours stop adding
-       into one another — each cell sits on its own dark bed */
-    ctx.save();
-    ctx.translate(ecx, ecy); ctx.rotate(eth); ctx.scale(rx * 1.16, ry * 1.16);
-    var bed = ctx.createRadialGradient(0, 0, 0.55, 0, 0, 1);
-    bed.addColorStop(0, "rgba(9,7,5,0)");
-    bed.addColorStop(1, "rgba(9,7,5,.62)");
-    ctx.fillStyle = bed;
-    ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill();
-    ctx.restore();
-
-    /* the inside of the cell: clipped to the fitted ellipse, then a soft
-       volume with four turning lobes — the cell body */
+    /* the cell body: a lit volume with four turning lobes. No dark bed, no
+       ring — definition comes from each cloud's own centre being bright and
+       its own edge falling to nothing, so the gap between two topics is a
+       dip in light, not a black line drawn round them. */
     ctx.save();
     ctx.translate(ecx, ecy); ctx.rotate(eth); ctx.scale(rx, ry);
     ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.clip();
-    var grad = ctx.createRadialGradient(0, 0, 0.06, 0, 0, 1);
-    grad.addColorStop(0, rgba(ccol, 0.20 + 0.16 * cglow));
-    grad.addColorStop(0.55, rgba(ccol, 0.075 + 0.06 * cglow));
-    grad.addColorStop(0.86, rgba(ccol, 0.02 + 0.02 * cglow));
+    var grad = ctx.createRadialGradient(0, 0, 0.04, 0, 0, 1);
+    grad.addColorStop(0, rgba(ccol, 0.48 + 0.26 * cglow));
+    grad.addColorStop(0.28, rgba(ccol, 0.30 + 0.18 * cglow));
+    grad.addColorStop(0.55, rgba(ccol, 0.12 + 0.08 * cglow));
+    grad.addColorStop(0.78, rgba(ccol, 0.035 + 0.02 * cglow));
     grad.addColorStop(1, rgba(ccol, 0));
     ctx.globalAlpha = 1;
     ctx.fillStyle = grad;
@@ -1513,7 +1507,7 @@ function frame(now) {
       var lr = 0.32 + 0.05 * Math.sin(now / 3300 + li);
       var lx = Math.cos(la) * lr, ly = Math.sin(la) * lr * 0.72;
       var lsz = 0.34 + 0.05 * (li % 2);
-      ctx.globalAlpha = 0.11 + 0.15 * cglow;
+      ctx.globalAlpha = 0.18 + 0.18 * cglow;
       ctx.drawImage(lspr, lx - lsz, ly - lsz, lsz * 2, lsz * 2);
     }
     ctx.restore();
@@ -1535,10 +1529,6 @@ function frame(now) {
       ctx.stroke();
     }
 
-    /* the rim: a faint edge that names exactly where this cell ends */
-    ctx.strokeStyle = rgba(ccol, 0.20 + 0.34 * cglow);
-    ctx.lineWidth = 1.0;
-    ctx.beginPath(); ctx.ellipse(ecx, ecy, rx * 0.98, ry * 0.98, eth, 0, 7); ctx.stroke();
     ctx.globalAlpha = 1;
   }
   ctx.globalAlpha = 1;
