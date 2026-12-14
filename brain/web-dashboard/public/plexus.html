@@ -166,8 +166,10 @@ body{background:var(--void);color:var(--engrave);font-family:var(--sans);
   letter-spacing:.06em}
 
 /* the tool strip — what this Brain can reach, along the bottom edge */
-#toolstrip{position:fixed;left:50%;transform:translateX(-50%);bottom:58px;z-index:6;
-  display:flex;gap:8px;align-items:flex-end;pointer-events:auto;
+#toolstrip{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:58px;z-index:6;
+  gap:8px;align-items:flex-end;pointer-events:auto;
+  max-width:calc(100vw - 620px);overflow-x:auto;padding:2px 4px 3px;scrollbar-width:none}
+#toolstrip._off{gap:8px;align-items:flex-end;pointer-events:auto;
   max-width:calc(100vw - 620px);overflow-x:auto;padding:2px 4px 3px;scrollbar-width:none}
 #toolstrip::-webkit-scrollbar{display:none}
 .tool{position:relative;width:46px;height:42px;padding:0;cursor:pointer;
@@ -205,7 +207,7 @@ body{background:var(--void);color:var(--engrave);font-family:var(--sans);
 /* the tool ring — the instruments arranged around the outside of the brain
    rather than stacked in a column, so the middle stays a nervous system and
    the edges stay a cockpit */
-#ring{position:fixed;inset:0;z-index:6;pointer-events:none}
+#ring{display:none}
 #ring .rb{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;
   border-radius:50%;pointer-events:auto;cursor:pointer;
   display:flex;align-items:center;justify-content:center;
@@ -567,6 +569,16 @@ function build(d) {
         if (best[bi][1] < si) continue;              // each pair once
         edge(made[si], made[best[bi][1]], "sibling", 0.4);
       }
+      /* the cell web: three nearest siblings per skill, kept as a faint
+         lattice drawn inside this cluster's cloud — the neurons holding the
+         topic together, so a cluster reads as one cell and not as a glow */
+      n._lat = n._lat || [];
+      n.members = made;
+      var llinks = Math.min(3, best.length);
+      for (var lbi = 0; lbi < llinks; lbi++) {
+        if (best[lbi][1] < si) continue;
+        n._lat.push([made[si], made[best[lbi][1]]]);
+      }
     }
   });
 
@@ -625,7 +637,14 @@ function build(d) {
           if (best2[b2][1] < qi) continue;
           edge(made2[qi], made2[best2[b2][1]], "sibling", 0.4);
         }
+        /* the record clusters carry the same cell web as the skill clusters */
+        dn._lat = dn._lat || [];
+        for (var b3 = 0; b3 < Math.min(3, best2.length); b3++) {
+          if (best2[b3][1] < qi) continue;
+          dn._lat.push([made2[qi], made2[best2[b3][1]]]);
+        }
       }
+      dn.members = made2;
     });
   }
 
@@ -742,6 +761,9 @@ setInterval(tickClock, 20000);
 
 /* ---- the tool strip: what this Brain can reach, along the bottom edge ---- */
 function paintToolStrip() {
+  /* the strip of squares was removed from the screen (owner, 14 Dec 2026) —
+     it duplicated the instruments already listed down the left rail */
+  return;
   var strip = $("toolstrip");
   if (!strip) return;
   strip.innerHTML = "";
@@ -1414,40 +1436,109 @@ function frame(now) {
   for (i = 0; i < hubs.length; i++) {
     var hn = hubs[i];
     if (STATE.filter && STATE.filter !== "cluster" && STATE.filter !== "self" && STATE.filter !== "bundled") continue;
-    var hr = Math.max(18, hn.halo * hn.sc);
-    ctx.globalAlpha = Math.min(0.55, 0.20 * (1 - Math.min(1, Math.max(-1, hn.z / 1200)) * 0.5));
-    var hs = sprite(hn.pos.x < 0 ? "cluster" : "bundled", 52);
-    ctx.drawImage(hs, hn.sx - hr, hn.sy - hr, hr * 2, hr * 2);
 
-    /* the cloud proper: a soft volume round the cluster that breathes slowly.
-       Its radius is the cluster's own halo, so a cloud visibly GROWS as the
-       Brain adds to that domain — the map measures itself. A leg on any topic
-       in the cloud lifts it slightly; the lobes below are its turning body. */
+    /* THE CELL: an ellipse fitted to this cluster's own members, so the shape
+       is exactly what the topic holds — one cell per topic, no bleed into the
+       next. Fitted in screen space from the mean and the covariance of the
+       member nodes (the hub itself counted too). */
+    var mem = hn.members || [];
+    var sxm = hn.sx, sym = hn.sy, cnt = 1, mm, mi;
+    for (mi = 0; mi < mem.length; mi++) {
+      mm = mem[mi];
+      if (mm.behind) continue;
+      sxm += mm.sx; sym += mm.sy; cnt++;
+    }
+    var ecx = sxm / cnt, ecy = sym / cnt;
+    var cxx = 0, cyy = 0, cxy = 0, ex2, ey2;
+    for (mi = 0; mi < mem.length; mi++) {
+      mm = mem[mi];
+      if (mm.behind) continue;
+      ex2 = mm.sx - ecx; ey2 = mm.sy - ecy;
+      cxx += ex2 * ex2; cyy += ey2 * ey2; cxy += ex2 * ey2;
+    }
+    ex2 = hn.sx - ecx; ey2 = hn.sy - ecy;
+    cxx = (cxx + ex2 * ex2) / cnt; cyy = (cyy + ey2 * ey2) / cnt; cxy = (cxy + ex2 * ey2) / cnt;
+    var trc = (cxx + cyy) / 2;
+    var detc = Math.sqrt(Math.max(0, ((cxx - cyy) / 2) * ((cxx - cyy) / 2) + cxy * cxy));
+    var l1 = trc + detc, l2 = Math.max(0, trc - detc);
+    var eth = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
     var cglow = hn._glow || 0;
-    var cr = hr * (2.1 + 0.18 * Math.sin(now / 2600 + hn.sx * 0.01) + 0.24 * cglow);
-    var ccol = COLOUR[hn.family] || COLOUR.bundled;
-    var grad = ctx.createRadialGradient(hn.sx, hn.sy, cr * 0.08, hn.sx, hn.sy, cr);
-    grad.addColorStop(0, rgba(ccol, 0.20 + 0.20 * cglow));
-    grad.addColorStop(0.55, rgba(ccol, 0.075 + 0.09 * cglow));
+    var breathe = 1 + 0.035 * Math.sin(now / 2600 + hn.sx * 0.01) + 0.10 * cglow;
+    var rx = Math.max(17, (Math.sqrt(l1) * 1.75 + 9) * breathe);
+    var ry = Math.max(14, (Math.sqrt(l2) * 1.75 + 9) * breathe);
+
+    /* a slight spill beyond the cell — the colour's own faint halo */
+    var hr = Math.max(18, hn.halo * hn.sc);
+    ctx.globalAlpha = Math.min(0.15, 0.055 * (1 - Math.min(1, Math.max(-1, hn.z / 1200)) * 0.5));
+    var hs = sprite(hn.pos.x < 0 ? "cluster" : "bundled", 52);
+    var hrr = Math.max(rx, ry) * 1.55;
+    ctx.drawImage(hs, ecx - hrr, ecy - hrr, hrr * 2, hrr * 2);
+    ctx.globalAlpha = 1;
+
+    var cbase = COLOUR[hn.family] || COLOUR.bundled;
+    var jit = 0.80 + 0.40 * ((Math.sin(hn.pos.x * 0.013 + hn.pos.y * 0.017) + 1) / 2);
+    var ccol = [Math.min(255, Math.round(cbase[0] * jit)),
+                Math.min(255, Math.round(cbase[1] * jit)),
+                Math.min(255, Math.round(cbase[2] * jit))];
+
+    /* knock back whatever glow is behind this cell, so neighbours stop adding
+       into one another — each cell sits on its own dark bed */
+    ctx.save();
+    ctx.translate(ecx, ecy); ctx.rotate(eth); ctx.scale(rx * 1.16, ry * 1.16);
+    var bed = ctx.createRadialGradient(0, 0, 0.55, 0, 0, 1);
+    bed.addColorStop(0, "rgba(9,7,5,0)");
+    bed.addColorStop(1, "rgba(9,7,5,.62)");
+    ctx.fillStyle = bed;
+    ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill();
+    ctx.restore();
+
+    /* the inside of the cell: clipped to the fitted ellipse, then a soft
+       volume with four turning lobes — the cell body */
+    ctx.save();
+    ctx.translate(ecx, ecy); ctx.rotate(eth); ctx.scale(rx, ry);
+    ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.clip();
+    var grad = ctx.createRadialGradient(0, 0, 0.06, 0, 0, 1);
+    grad.addColorStop(0, rgba(ccol, 0.20 + 0.16 * cglow));
+    grad.addColorStop(0.55, rgba(ccol, 0.075 + 0.06 * cglow));
+    grad.addColorStop(0.86, rgba(ccol, 0.02 + 0.02 * cglow));
     grad.addColorStop(1, rgba(ccol, 0));
     ctx.globalAlpha = 1;
     ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.arc(hn.sx, hn.sy, cr, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill();
 
-    /* the turning body of the cloud: four soft lobes on an orbit round the
-       cluster, swinging at the cloud's own spin, so a turn is something you
-       can see — the cloud follows the spider and swings on a jump */
     var spin = hn._spin || 0;
     var lspr = sprite(hn.pos.x < 0 ? "cluster" : "bundled", 52);
     for (var li = 0; li < 4; li++) {
       var la = spin + li * Math.PI / 2 + hn.sx * 0.013;
-      var lr = cr * (0.40 + 0.07 * Math.sin(now / 3300 + li));
-      var lx = hn.sx + Math.cos(la) * lr;
-      var ly = hn.sy + Math.sin(la) * lr * 0.72;
-      var lsz = cr * (0.60 + 0.09 * (li % 2));
-      ctx.globalAlpha = 0.15 + 0.17 * cglow;
+      var lr = 0.32 + 0.05 * Math.sin(now / 3300 + li);
+      var lx = Math.cos(la) * lr, ly = Math.sin(la) * lr * 0.72;
+      var lsz = 0.34 + 0.05 * (li % 2);
+      ctx.globalAlpha = 0.11 + 0.15 * cglow;
       ctx.drawImage(lspr, lx - lsz, ly - lsz, lsz * 2, lsz * 2);
     }
+    ctx.restore();
+
+    /* the cell web: a very light lattice of neuron lines holding this topic's
+       nodes together — what makes a cluster read as one cell */
+    var lat = hn._lat;
+    if (lat && lat.length) {
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = rgba(ccol, 0.18 + 0.14 * cglow);
+      ctx.lineWidth = 0.55;
+      ctx.beginPath();
+      for (var wi = 0; wi < lat.length; wi++) {
+        var wa = lat[wi][0], wb = lat[wi][1];
+        if (wa.behind || wb.behind) continue;
+        ctx.moveTo(wa.sx, wa.sy);
+        ctx.lineTo(wb.sx, wb.sy);
+      }
+      ctx.stroke();
+    }
+
+    /* the rim: a faint edge that names exactly where this cell ends */
+    ctx.strokeStyle = rgba(ccol, 0.20 + 0.34 * cglow);
+    ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.ellipse(ecx, ecy, rx * 0.98, ry * 0.98, eth, 0, 7); ctx.stroke();
     ctx.globalAlpha = 1;
   }
   ctx.globalAlpha = 1;
@@ -1763,6 +1854,10 @@ $("refresh").addEventListener("click", function () {
    record the left rail opens. It exists so the edges of the screen read as a
    cockpit around the nervous system instead of a column beside it. */
 function paintRing() {
+  /* the ring of abbreviated dots round the canvas was removed from the screen
+     (owner, 14 Dec 2026) — it distracted from the map; instruments still live
+     in the left rail and in the map's own instrument nodes */
+  return;
   var host = $("ring");
   if (!host) return;
   /* the instruments the owner actually reaches for first — the gateway and the
