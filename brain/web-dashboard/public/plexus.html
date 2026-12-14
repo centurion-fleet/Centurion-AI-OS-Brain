@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plexus</title>
+<style>
+/* ============================================================
+   PLEXUS · the living map of this Brain
+   One screen. The nervous system in the middle, the instruments
+   at the edges, the record on the right.
+
+   Same discipline as Stillpoint and Conjunction — three signals,
+   one accent, and the accent always carries a SHAPE as well as a
+   colour:
+     BRONZE (engraved)  = this Centurion's own record (clusters,
+                          self-built skills, the core)
+     STEEL  (engraved)  = record held elsewhere / read-only
+                          (bundled skills, instruments, sessions)
+     AMBER  (hot)       = the human. Reserved for the mission and
+                          for anything genuinely waiting on him.
+   Nothing here is invented: every node arrives from the Brain's
+   bridge, and a pane with no data says so.
+   ============================================================ */
+:root{
+  --void:#0A0B0D; --plate:#14161C; --plate-hi:#1C1F27;
+  --hair:rgba(237,231,220,.11); --hair-hi:rgba(237,231,220,.24);
+  --engrave:#F0EAE0; --dim:rgba(240,234,224,.60); --faint:rgba(240,234,224,.34);
+  --bronze:#B08D57; --bronze-lt:#DCBA80; --bronze-dp:#6E5630;
+  --steel:#8C93A0; --steel-lt:#C2C8D2; --steel-dp:#565C66;
+  --amber:#FFB454; --amber-hi:#FFCC84;
+  --serif:"Instrument Serif","Iowan Old Style",Palatino,Georgia,serif;
+  --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+@font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;
+  font-display:swap;src:url("/fonts/conjunction-serif-400.woff2") format("woff2")}
+@font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400;
+  font-display:swap;src:url("/fonts/conjunction-sans-400.woff2") format("woff2")}
+@font-face{font-family:"Instrument Sans";font-style:normal;font-weight:500;
+  font-display:swap;src:url("/fonts/conjunction-sans-500.woff2") format("woff2")}
+@font-face{font-family:"Instrument Sans";font-style:normal;font-weight:600;
+  font-display:swap;src:url("/fonts/conjunction-sans-600.woff2") format("woff2")}
+html,body{height:100%;overflow:hidden}
+body{background:var(--void);color:var(--engrave);font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;user-select:none}
+/* the plate: a deep radial, and a fine film of grain over everything */
+#stage{position:fixed;inset:0;
+  background:radial-gradient(118% 92% at 50% 42%,#151921 0%,#0E1015 44%,var(--void) 100%),var(--void)}
+#nerve{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#nerve.drag{cursor:grabbing}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:2;
+  background:radial-gradient(120% 90% at 50% 46%,rgba(0,0,0,0) 42%,rgba(0,0,0,.55) 100%)}
+#grain{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3'/></filter><rect width='260' height='260' filter='url(%23n)' opacity='.62'/></svg>")}
+
+/* ---------------- the instrument deck ---------------- */
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;
+  display:grid;grid-template-columns:250px 1fr 344px;grid-template-rows:auto 1fr auto;
+  grid-template-areas:"head head head" "left core right" "foot foot foot";gap:0 0}
+#head{grid-area:head;display:flex;align-items:flex-start;justify-content:space-between;
+  gap:32px;padding:26px 30px 0 30px}
+#left{grid-area:left;padding:14px 0 18px 30px;display:flex;flex-direction:column;gap:18px;
+  min-height:0;overflow:hidden auto}
+#right{grid-area:right;padding:14px 30px 18px 0;display:flex;flex-direction:column;gap:14px;
+  min-height:0;overflow:hidden auto}
+#foot{grid-area:foot;display:flex;align-items:center;justify-content:space-between;gap:24px;
+  padding:0 30px 20px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;
+  color:var(--faint);text-transform:uppercase}
+#left>*,#right>*,#head>*,#foot>*{pointer-events:auto}
+#left>*,#right>*{flex:0 0 auto}
+#left::-webkit-scrollbar,#right::-webkit-scrollbar{width:4px}
+#left::-webkit-scrollbar-thumb,#right::-webkit-scrollbar-thumb{
+  background:rgba(240,234,224,.16);border-radius:2px}
+#left::-webkit-scrollbar-track,#right::-webkit-scrollbar-track{background:transparent}
+
+.eyebrow{font-size:9.5px;letter-spacing:.44em;text-transform:uppercase;color:var(--faint);
+  margin-bottom:10px}
+.nameplate h1{font-family:var(--serif);font-size:46px;line-height:.9;font-weight:400;
+  letter-spacing:.2em;text-transform:uppercase}
+.nameplate .sub{margin-top:11px;font-size:12px;color:var(--dim);letter-spacing:.02em;max-width:34ch;
+  line-height:1.62}
+.mark{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.mark .dot{width:7px;height:7px;border-radius:50%;background:var(--bronze-lt);
+  box-shadow:0 0 12px 2px rgba(220,186,128,.55)}
+.mark .t{font-family:var(--mono);font-size:10px;letter-spacing:.28em;color:var(--bronze-lt);
+  text-transform:uppercase}
+
+/* stamp, top right */
+.stamp{text-align:right;font-family:var(--mono);font-size:10px;letter-spacing:.14em;
+  color:var(--faint);line-height:2;white-space:nowrap}
+.stamp b{color:var(--dim);font-weight:400}
+.stamp .live{color:var(--bronze-lt)}
+.stamp .hot{color:var(--amber)}
+.stamp .bad{color:#FF9C9C}
+
+/* rail headings */
+.railhd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  padding-bottom:7px;border-bottom:1px solid var(--hair);font-size:9.5px;letter-spacing:.34em;
+  text-transform:uppercase;color:var(--dim)}
+.railhd .n{font-family:var(--serif);font-size:15px;letter-spacing:0;color:var(--faint)}
+
+/* instrument rows */
+.rows{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:baseline;
+  padding:8px 2px;border-bottom:1px solid rgba(237,231,220,.055);cursor:pointer;
+  transition:background .14s,border-color .14s}
+.row:hover{background:rgba(240,234,224,.035);border-color:var(--hair)}
+.row.on{background:rgba(220,186,128,.07)}
+.row .l{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);
+  display:flex;align-items:center;gap:8px}
+.row.on .l{color:var(--engrave)}
+.row .v{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.1em}
+.row .v.hot{color:var(--amber)}
+.row .v.ok{color:var(--bronze-lt)}
+.glyph{width:8px;height:8px;display:inline-block;flex:0 0 auto;border-radius:50%;
+  border:1px solid var(--steel);background:transparent}
+.glyph.bronze{border-color:var(--bronze);background:rgba(176,141,87,.45)}
+.glyph.amber{border-color:var(--amber);background:rgba(255,180,84,.55);
+  box-shadow:0 0 9px 1px rgba(255,180,84,.4)}
+.glyph.steel{border-color:var(--steel);background:rgba(140,147,160,.3)}
+.glyph.dim{border-color:var(--faint);background:transparent}
+
+/* search */
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--hair);
+  background:rgba(20,22,28,.72);border-radius:2px;padding:7px 9px}
+.search input{flex:1;background:transparent;border:0;outline:0;color:var(--engrave);
+  font-family:var(--sans);font-size:12px;letter-spacing:.04em}
+.search input::placeholder{color:rgba(240,234,224,.28);letter-spacing:.1em;font-size:11px;
+  text-transform:uppercase}
+.search .k{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:.14em}
+
+/* right record panel */
+.plate{background:linear-gradient(180deg,rgba(28,31,39,.86),rgba(20,22,28,.86));
+  border:1px solid var(--hair);border-radius:3px;padding:15px 16px 16px;
+  box-shadow:0 24px 46px -34px rgba(0,0,0,.95),inset 0 1px 0 rgba(240,234,224,.045)}
+.plate .ttl{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--faint);
+  margin-bottom:9px}
+.plate .big{font-family:var(--serif);font-size:19px;line-height:1.24;letter-spacing:.01em;
+  color:var(--engrave)}
+.plate .body{margin-top:9px;font-size:11.5px;line-height:1.66;color:var(--dim);
+  max-height:9.4em;overflow:hidden}
+.plate .meta{margin-top:11px;display:flex;flex-wrap:wrap;gap:5px 12px;font-family:var(--mono);
+  font-size:9.5px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase}
+.plate .meta b{color:var(--bronze-lt);font-weight:400}
+
+.tgt{display:grid;grid-template-columns:11px 1fr;gap:9px;padding:7px 0;
+  border-top:1px solid rgba(237,231,220,.06);font-size:11.5px;line-height:1.5;color:var(--dim)}
+.tgt .m{font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--faint);
+  padding-top:3px}
+.tgt.urgent .m{color:var(--amber)}
+.tgt .t{color:var(--engrave)}
+.tgt .s{display:block;margin-top:2px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--faint)}
+
+.act{display:grid;grid-template-columns:1fr auto;gap:8px;padding:6px 0;font-size:11px;
+  line-height:1.45;color:var(--dim);border-top:1px solid rgba(237,231,220,.05)}
+.act .when{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:.1em;
+  white-space:nowrap;padding-top:2px}
+.act .pulse{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--bronze-lt);
+  margin-right:7px;vertical-align:1px;box-shadow:0 0 8px 1px rgba(220,186,128,.6)}
+
+.miss{font-size:11px;line-height:1.6;color:#E9A6A6;letter-spacing:.02em}
+.miss em{color:var(--faint);font-style:normal;display:block;margin-top:3px;font-size:10px;
+  letter-spacing:.06em}
+
+/* the tool strip — what this Brain can reach, along the bottom edge */
+#toolstrip{position:fixed;left:50%;transform:translateX(-50%);bottom:58px;z-index:6;
+  display:flex;gap:8px;align-items:flex-end;pointer-events:auto;
+  max-width:calc(100vw - 620px);overflow-x:auto;padding:2px 4px 3px;scrollbar-width:none}
+#toolstrip::-webkit-scrollbar{display:none}
+.tool{position:relative;width:46px;height:42px;padding:0;cursor:pointer;
+  border:1px solid var(--hair);border-radius:3px;background:linear-gradient(180deg,rgba(28,31,39,.9),rgba(16,18,23,.9));
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color .15s,transform .12s,background .15s}
+.tool:hover{border-color:var(--hair-hi);transform:translateY(-1px)}
+.tool.on{border-color:rgba(220,186,128,.55);background:rgba(220,186,128,.08)}
+.tool .mono{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--dim);text-transform:uppercase}
+.tool.on .mono{color:var(--engrave)}
+.tool .st{font-family:var(--mono);font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.tool .pip{position:absolute;top:5px;right:5px;width:4px;height:4px;border-radius:50%;
+  background:var(--bronze);box-shadow:0 0 6px 1px rgba(220,186,128,.45)}
+.tool.hot .pip{background:var(--amber);box-shadow:0 0 8px 1px rgba(255,180,84,.6)}
+.tool.hot .st{color:var(--amber)}
+
+/* activity ribbon — what is moving right now */
+#ribbon{display:flex;align-items:center;gap:9px;margin-top:12px;max-width:52ch;
+  font-size:11px;letter-spacing:.04em;color:var(--dim);line-height:1.4}
+#ribbon .pulse{width:5px;height:5px;border-radius:50%;background:var(--bronze-lt);flex:0 0 auto;
+  box-shadow:0 0 9px 2px rgba(220,186,128,.5);animation:beat 2.6s ease-in-out infinite}
+@keyframes beat{0%,100%{opacity:.35}50%{opacity:1}}
+
+/* foot */
+#foot .grp{display:flex;align-items:center;gap:18px}
+#foot .sep{color:rgba(240,234,224,.2)}
+#foot b{color:var(--dim);font-weight:400}
+.btn{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--dim);background:transparent;border:1px solid var(--hair);border-radius:2px;
+  padding:6px 10px;cursor:pointer;transition:border-color .15s,color .15s}
+.btn:hover{border-color:var(--hair-hi);color:var(--engrave)}
+.hint{font-family:var(--sans);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+  color:rgba(240,234,224,.26)}
+
+/* the tool ring — the instruments arranged around the outside of the brain
+   rather than stacked in a column, so the middle stays a nervous system and
+   the edges stay a cockpit */
+#ring{position:fixed;inset:0;z-index:6;pointer-events:none}
+#ring .rb{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;
+  border-radius:50%;pointer-events:auto;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;
+  color:var(--faint);text-transform:uppercase;
+  border:1px solid rgba(237,231,220,.13);
+  background:radial-gradient(circle at 50% 40%,rgba(28,31,39,.94),rgba(14,16,21,.78));
+  box-shadow:0 0 0 1px rgba(0,0,0,.5),0 10px 24px -18px #000;
+  transition:color .16s,border-color .16s,box-shadow .16s,transform .16s;
+  opacity:.82}
+#ring .rb:hover,#ring .rb.on{color:var(--engrave);border-color:rgba(220,186,128,.6);
+  box-shadow:0 0 22px -6px rgba(220,186,128,.55);transform:scale(1.09);opacity:1}
+#ring .rb.hot{color:var(--amber);border-color:rgba(255,180,84,.45)}
+#ring .rb::after{content:"";position:absolute;inset:-1px;border-radius:50%;
+  border:1px dashed rgba(237,231,220,.07)}
+@media (max-width:1080px){#ring{display:none}}
+
+/* boot veil */
+#veil{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:16px;background:var(--void);transition:opacity .5s ease}
+#veil.gone{opacity:0;pointer-events:none}
+#veil .bar{width:190px;height:1px;background:rgba(240,234,224,.14);overflow:hidden}
+#veil .bar i{display:block;height:100%;width:34%;background:var(--bronze-lt);
+  animation:sweep 1.15s ease-in-out infinite}
+#veil .t{font-family:var(--mono);font-size:9.5px;letter-spacing:.34em;text-transform:uppercase;
+  color:var(--faint)}
+@keyframes sweep{0%{transform:translateX(-110%)}100%{transform:translateX(330%)}}
+
+@media (max-width:1180px){
+  #hud{grid-template-columns:212px 1fr 296px}
+  .nameplate h1{font-size:36px}
+}
+@media (max-width:940px){
+  #hud{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"head" "core" "foot"}
+  #left,#right{display:none}
+}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="nerve"></canvas></div>
+<div id="vignette"></div>
+<div id="grain"></div>
+
+<div id="hud">
+  <header id="head">
+    <div class="nameplate">
+      <div class="mark"><span class="dot"></span><span class="t" id="selfId">CENTURION</span></div>
+      <h1>Plexus</h1>
+      <p class="sub">The living map of this Brain — every skill, instrument and nerve, and what is moving through it.</p>
+      <div id="ribbon"><span class="pulse"></span><span id="ribbonText">Reading the nervous system…</span></div>
+    </div>
+    <div class="stamp" id="stamp">
+      <div>GATEWAY <b id="stGateway">—</b></div>
+      <div>PROVIDER <b id="stProvider">—</b></div>
+      <div>MEMORY <b id="stMemory">—</b></div>
+      <div id="stClock">—</div>
+    </div>
+  </header>
+
+  <aside id="left">
+    <div>
+      <div class="railhd"><span>Instruments</span><span class="n" id="instrCount">0</span></div>
+      <div class="rows" id="instrRows"></div>
+    </div>
+    <div>
+      <div class="railhd"><span>Nerves</span><span class="n" id="famsCount">4</span></div>
+      <div class="rows" id="famRows"></div>
+    </div>
+    <div class="search">
+      <span class="glyph bronze"></span>
+      <input id="q" placeholder="find a skill" autocomplete="off" spellcheck="false">
+      <span class="k" id="qcount"></span>
+    </div>
+  </aside>
+
+  <aside id="right">
+    <div class="plate" id="record"></div>
+    <div class="plate" id="motion">
+      <div class="ttl">What is moving</div>
+      <div id="motionBody"><div class="miss">Waiting on the Brain…</div></div>
+    </div>
+  </aside>
+
+  <div id="toolstrip" aria-label="Tools"></div>
+  <div id="ring" aria-label="Instruments around the brain"></div>
+
+  <footer id="foot">
+    <div class="grp">
+      <span><b id="fNodes">0</b> nodes</span><span class="sep">·</span>
+      <span><b id="fEdges">0</b> nerves</span><span class="sep">·</span>
+      <span><b id="fClusters">0</b> clusters</span><span class="sep">·</span>
+      <span><b id="fAttention">0</b> waiting on you</span>
+    </div>
+    <div class="hint">drag to orbit · scroll to zoom · click a nerve · esc to release</div>
+    <div class="grp">
+      <span id="fSync">—</span>
+      <button class="btn" id="refresh">Refresh</button>
+    </div>
+  </footer>
+</div>
+
+<div id="veil"><div class="bar"><i></i></div><div class="t">Reading the nervous system</div></div>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------
+   0. plumbing
+   ------------------------------------------------------------------ */
+var API = "/api/bridge";
+var $ = function (id) { return document.getElementById(id); };
+
+function bridge(action, extra, timeoutMs) {
+  var body = Object.assign({ action: action }, extra || {});
+  var ctl = new AbortController();
+  var t = setTimeout(function () { ctl.abort(); }, timeoutMs || 30000);
+  return fetch(API, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: ctl.signal
+  }).then(function (r) { return r.json(); }).finally(function () { clearTimeout(t); });
+}
+
+var STATE = {
+  nodes: [], edges: [], families: {}, offline: [], loaded: false,
+  selected: null, hovered: null, filter: null, query: "", bootedAt: Date.now()
+};
+
+/* ------------------------------------------------------------------
+   1. graph geometry — a nervous system, not a scatter plot
+      core → instruments → missions → clusters → skills.
+      Depth is real: everything is placed in 3D and projected.
+   ------------------------------------------------------------------ */
+var cam = { yaw: 0.6, pitch: 0.30, zoom: 1, tYaw: 0.6, tPitch: 0.30, tZoom: 1, spin: true,
+            /* the camera now has a POSITION, not just an angle. fx/fy/fz is
+               the point in the field it is looking from; it eases toward
+               tfx/tfy/tfz, so the scene slides past instead of spinning in
+               place. This is the whole difference between a starfield and
+               something you are travelling through. */
+            fx: 0, fy: 0, fz: 0, tfx: 0, tfy: 0, tfz: 0,
+            tour: true, dwell: 2600, hop: 0 };
+var GOLDEN = Math.PI * (3 - Math.sqrt(5));
+
+function fib(i, n) {           // even sphere shell
+  var y = 1 - ((i + 0.5) / Math.max(1, n)) * 2;
+  var r = Math.sqrt(Math.max(0, 1 - y * y));
+  var th = GOLDEN * i;
+  return { x: Math.cos(th) * r, y: y, z: Math.sin(th) * r };
+}
+
+function node(o) {
+  o.r = o.r || 3;
+  o.hit = 0;
+  o.sx = 0; o.sy = 0; o.sc = 1; o.depth = 0;
+  STATE.nodes.push(o);
+  return o;
+}
+var edgeSeq = 0;
+function edge(a, b, family, w) {
+  edgeSeq++;
+  /* every nerve bows slightly, and no two bow the same way — a web of arcs
+     reads as tissue; a fan of straight lines reads as a chart */
+  var r = ((edgeSeq * 2654435761) % 1000) / 1000;
+  STATE.edges.push({ a: a, b: b, family: family || "skill", w: w || 1,
+                     bow: (r - 0.5) * 2 });
+}
+
+/* ------------------------------------------------------------------
+   2. boot — one pass over the bridge, each source optional.
+      A source that fails is named, never hidden.
+   ------------------------------------------------------------------ */
+function failure(name, err) { STATE.offline.push({ name: name, why: String(err && err.message || err || "no answer") }); }
+
+function loadAll() {
+  var jobs = [
+    ["skills", bridge("skills_catalogue", null, 60000)],
+    ["tools", bridge("tools_skills_snapshot")],
+    ["stack", bridge("deck_snapshot")],
+    ["ops", bridge("ops_glance")],
+    ["gateway", bridge("gateway_status")],
+    ["fleet", bridge("fleet_status")],
+    ["memory", bridge("memory_horizon_snapshot")],
+    ["provider", bridge("provider_status")],
+    ["documents", bridge("life_documents_list", { limit: 400 }, 45000)],
+    ["sessions", bridge("session_list", { limit: 12 })]
+  ];
+  return Promise.all(jobs.map(function (j) {
+    return j[1].then(function (v) { return { k: j[0], v: v }; },
+                      function (e) { failure(j[0], e); return { k: j[0], v: null }; });
+  })).then(function (pairs) {
+    var got = {};
+    pairs.forEach(function (p) { got[p.k] = p.v; });
+    build(got);
+  });
+}
+
+function build(d) {
+  STATE.nodes = []; STATE.edges = []; STATE.families = {};
+  var N = STATE.nodes, E = STATE.edges;
+
+  /* ---- the core: this Centurion itself ---- */
+  var core = node({ id: "core", label: "Titus", family: "core", size: 17, r: 0,
+                    pos: { x: 0, y: 0, z: 0 },
+                    data: { what: "This Brain", note: "The being the rest of the map serves." } });
+
+  /* ---- instruments: what the Brain can reach ---- */
+  var instr = [];
+  var gw = d.gateway && d.gateway.status;
+  (gw && gw.platforms || []).forEach(function (p) {
+    if (!p.enabled) return;
+    instr.push({ id: "gw:" + p.name, label: p.label || p.name,
+                 state: p.connected ? "ok" : "hot",
+                 detail: p.connected ? "connected" : (p.error_message || p.status || "not connected"),
+                 family: "instrument" });
+  });
+  var cron = (d.ops && d.ops.cron) || [];
+  cron.forEach(function (c) {
+    instr.push({ id: "cron:" + c.id, label: c.name, state: "ok",
+                 detail: "next " + (c.next_run || "—"), family: "instrument" });
+  });
+  var peers = (d.fleet && d.fleet.peers) || [];
+  peers.forEach(function (p) {
+    instr.push({ id: "fleet:" + (p.id || p.name), label: (p.name || p.id), state: "ok",
+                 detail: "fleet peer", family: "instrument" });
+  });
+  var mem = d.memory && d.memory.snapshot;
+  if (mem) {
+    instr.push({ id: "mem:hot", label: "Hot cache", state: "ok",
+                 detail: Math.round((mem.hot_cache && mem.hot_cache.used_chars) || 0) + " chars",
+                 family: "instrument" });
+    if (mem.vault) instr.push({ id: "mem:vault", label: "Vault",
+                 state: mem.vault.unlocked ? "ok" : "hot",
+                 detail: (mem.vault.unlocked ? "unlocked · " : "locked · ") + (mem.vault.total_entries || 0) + " entries",
+                 family: "instrument" });
+    if (mem.session_recall) instr.push({ id: "mem:recall", label: "Session recall", state: "ok",
+                 detail: (mem.session_recall.sessions || 0) + " sessions", family: "instrument" });
+  }
+  (d.tools && d.tools.toolsets || []).forEach(function (t) {
+    instr.push({ id: "tool:" + t, label: String(t).replace(/-/g, " "), state: "ok",
+                 detail: "toolset", family: "instrument" });
+  });
+
+  instr.forEach(function (it, i) {
+    /* An inner ring, tilted and open — the instruments circle the core the
+       way a nervous system's sensors ring a body. Never on the midline: the
+       fissure stays clear so the two hemispheres read as two. */
+    var a = (i / Math.max(1, instr.length)) * Math.PI * 2;
+    var rad = 210;
+    it.pos = {
+      x: Math.cos(a) * rad,
+      y: Math.sin(a * 2) * 34 - 10,
+      z: Math.sin(a) * rad * 0.82
+    };
+    it.size = 4.2; it.r = 6;
+    it.instrument = true;
+    node(it);
+    edge(core, it, "instrument", 0.7);
+  });
+  STATE.instruments = instr;
+
+  /* ---- the mission stack: the hot edge of the map ---- */
+  var stack = (d.stack && d.stack.stack) || (d.stack && d.stack) || {};
+  var primary = stack.primary || null;
+  STATE.primary = primary;
+  var missions = [];
+  if (primary) missions.push(primary);
+  (stack.supporting || []).forEach(function (m) { missions.push(m); });
+
+  var missionNodes = missions.map(function (m, i) {
+    /* Missions sit ON the midline — the corpus callosum. What the owner
+       wants is the one thing that joins the two halves of the work. */
+    var n = node({ id: "mission:" + (m.id || i), label: m.title || "Mission",
+                   family: "mission", size: i === 0 ? 12 : 7.5, r: 9,
+                   pos: { x: 0, y: i === 0 ? 128 : -120 - i * 82, z: -34 * i },
+                   data: m, mission: true });
+    edge(core, n, "mission", i === 0 ? 1.6 : 0.9);
+    return n;
+  });
+  STATE.primaryNode = missionNodes[0] || null;
+
+  /* targets hang off the primary mission — Must Do nearest */
+  var targets = (primary && (primary.targets || primary.active_targets)) || [];
+  targets.forEach(function (t, i) {
+    var host = missionNodes[0]; if (!host) return;
+    var p = fib(i + 1, Math.max(targets.length + 2, 6));
+    var n = node({ id: "target:" + (t.id || i), label: t.title || t.statement || "Target",
+                   family: "target", size: 4.2, r: 5,
+                   pos: { x: host.pos.x + p.x * 118, y: host.pos.y + p.y * 96, z: host.pos.z + p.z * 118 },
+                   data: t });
+    edge(host, n, "mission", 0.6);
+  });
+
+  /* ---- clusters and skills: the body of the map ---- */
+  var cats = (d.skills && d.skills.categories) || [];
+  var skills = (d.skills && d.skills.skills) || [];
+  var byCat = {};
+  skills.forEach(function (s) {
+    var c = s.category || "uncategorised";
+    (byCat[c] = byCat[c] || []).push(s);
+  });
+  var catNames = cats.length ? cats.map(function (c) { return c.name || c; }) : Object.keys(byCat);
+  var catNodes = {};
+  /* Two hemispheres with a clear fissure down the middle, on a brain-shaped
+     ellipsoid: wide, a little taller than deep, no node on the midline.
+     Clusters take a side by index; skills sit in a tight local cloud so each
+     cluster reads as a lobe of tissue, not a scatter of dots. */
+  var RX = 560, RY = 330, RZ = 470;
+  catNames.forEach(function (name, i) {
+    var list = byCat[name] || [];
+    var p = fib(i, Math.max(catNames.length, 8));
+    var side = (i % 2 === 0) ? -1 : 1;
+    var off = 0.46 + 0.54 * Math.abs(p.x);          // keep well off the fissure
+    var cx = side * off * RX * (0.72 + 0.28 * Math.abs(p.y));
+    var cy = p.y * RY;
+    var cz = p.z * RZ;
+    var n = node({ id: "cat:" + name, label: name, family: "cluster",
+                   size: 5 + Math.min(6, Math.sqrt(list.length) * 1.5), r: 7,
+                   pos: { x: cx, y: cy, z: cz },
+                   data: { name: name, count: list.length, bytes: list.reduce(function (a, s) { return a + (+s.bytes || 0); }, 0) },
+                   cluster: true });
+    catNodes[name] = n;
+    edge(core, n, "cluster", 0.42);
+    /* deterministic little cloud, seeded off the cluster so it never dances */
+    var seed = 0;
+    function rnd() { seed = (seed * 9301 + 49297 + i * 7919) % 233280; return seed / 233280; }
+    seed = 1000 + i * 37;
+    var spread = 38 + Math.sqrt(list.length) * 11;
+    n.halo = spread * 2.1;
+    var made = [];
+    list.forEach(function (s) {
+      var v = { x: rnd() * 2 - 1, y: rnd() * 2 - 1, z: rnd() * 2 - 1 };
+      var len = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z) || 1;
+      var k = Math.pow(rnd(), 0.65) * spread;
+      var m = node({
+        id: "skill:" + s.name, label: s.name, family: s.source === "brain" ? "self" : "bundled",
+        size: 2.5 + Math.min(3.4, Math.log(1 + (+s.lines || 60)) / 2.2), r: 2.4,
+        pos: { x: cx + v.x / len * k, y: cy + v.y / len * k * 0.8, z: cz + v.z / len * k },
+        data: s, skill: true
+      });
+      edge(n, m, "skill", 0.5);
+      made.push(m);
+    });
+    /* Sibling nerves. Skills in the same cluster belong to the same body of
+       instruction, so the two nearest neighbours of each skill are joined to
+       it. This is the tissue: a lone dot per skill reads as a starfield, and
+       one spoke per node reads as a chart, however pretty the spokes are. */
+    for (var si = 0; si < made.length; si++) {
+      var best = [], base = made[si].pos;
+      for (var sj = 0; sj < made.length; sj++) {
+        if (sj === si) continue;
+        var o = made[sj].pos;
+        var dd = (o.x - base.x) * (o.x - base.x) + (o.y - base.y) * (o.y - base.y) + (o.z - base.z) * (o.z - base.z);
+        best.push([dd, sj]);
+      }
+      best.sort(function (u, w) { return u[0] - w[0]; });
+      var links = Math.min(2, best.length);
+      for (var bi = 0; bi < links; bi++) {
+        if (best[bi][1] < si) continue;              // each pair once
+        edge(made[si], made[best[bi][1]], "sibling", 0.4);
+      }
+    }
+  });
+
+  /* ---- the record: documents, grouped by kind, in the lower basin.
+     This is the second brain itself — what the machine actually holds. ---- */
+  var docs = (d.documents && d.documents.documents) || [];
+  if (docs.length) {
+    var byType = {};
+    docs.forEach(function (doc) {
+      var t = doc.doc_type || "other";
+      (byType[t] = byType[t] || []).push(doc);
+    });
+    var types = Object.keys(byType);
+    var DSEED = 4242;
+    types.forEach(function (t, di) {
+      var list = byType[t];
+      var a = (di / Math.max(1, types.length)) * Math.PI * 2;
+      var rad = 250 + (di % 2) * 70;
+      var dcx = Math.cos(a) * rad;
+      var dcz = Math.sin(a) * rad * 0.8;
+      var dcy = -250 - (di % 3) * 40;
+      var DOCNAME = { plan: "plans", other: "miscellany", research: "research notes",
+                      analysis: "analysis", content: "content", report: "reports" };
+      var dn = node({ id: "docs:" + t, label: DOCNAME[t] || t, family: "record",
+                      size: 4.6 + Math.min(5, Math.sqrt(list.length) * 1.4), r: 6,
+                      pos: { x: dcx, y: dcy, z: dcz },
+                      data: { name: t, count: list.length, docs: list },
+                      cluster: true });
+      dn.halo = 70 + Math.sqrt(list.length) * 16;
+      edge(core, dn, "record", 0.5);
+      if (STATE.primaryNode) edge(STATE.primaryNode, dn, "record", 0.4);
+      var seed2 = 7919 * (di + 1);
+      function rnd2() { seed2 = (seed2 * 9301 + 49297) % 233280; return seed2 / 233280; }
+      var made2 = [];
+      list.slice(0, 60).forEach(function (doc) {
+        var v = { x: rnd2() * 2 - 1, y: rnd2() * 2 - 1, z: rnd2() * 2 - 1 };
+        var len = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z) || 1;
+        var k = Math.pow(rnd2(), 0.6) * (52 + Math.sqrt(list.length) * 10);
+        var nn = node({ id: "doc:" + doc.id, label: doc.title || "document", family: "record",
+                        size: 2.4, r: 2.4,
+                        pos: { x: dcx + v.x / len * k, y: dcy + v.y / len * k * 0.7, z: dcz + v.z / len * k },
+                        data: doc, doc: true });
+        edge(dn, nn, "record", 0.4);
+        made2.push(nn);
+      });
+      for (var qi = 0; qi < made2.length; qi++) {
+        var best2 = [], base2 = made2[qi].pos;
+        for (var qj = 0; qj < made2.length; qj++) {
+          if (qj === qi) continue;
+          var o2 = made2[qj].pos;
+          best2.push([(o2.x - base2.x) * (o2.x - base2.x) + (o2.y - base2.y) * (o2.y - base2.y) + (o2.z - base2.z) * (o2.z - base2.z), qj]);
+        }
+        best2.sort(function (u2, w2) { return u2[0] - w2[0]; });
+        for (var b2 = 0; b2 < Math.min(2, best2.length); b2++) {
+          if (best2[b2][1] < qi) continue;
+          edge(made2[qi], made2[best2[b2][1]], "sibling", 0.4);
+        }
+      }
+    });
+  }
+
+  /* ---- recent sessions: the outputs, tethered outward ---- */
+  var sess = (d.sessions && d.sessions.sessions) || [];
+  sess.slice(0, 10).forEach(function (s, i) {
+    var p = fib(i, Math.max(sess.length, 8));
+    var rad = 720;
+    var n = node({ id: "sess:" + s.id, label: (s.title || s.preview || "session").slice(0, 26),
+                   family: "session", size: 2.6, r: 3,
+                   pos: { x: p.x * rad, y: p.y * rad * 0.5, z: p.z * rad },
+                   data: s });
+    edge(core, n, "session", 0.3);
+  });
+
+  /* ---- families for the rail ---- */
+  STATE.families = {
+    self:    { label: "Self-built skills", glyph: "bronze" },
+    bundled: { label: "Bundled skills",    glyph: "steel" },
+    cluster: { label: "Clusters",          glyph: "bronze" },
+    mission: { label: "Mission & targets", glyph: "amber" },
+    instrument: { label: "Instruments",    glyph: "steel" },
+    session: { label: "Sessions",          glyph: "dim" },
+    record:  { label: "Documents",         glyph: "steel" }
+  };
+  Object.keys(STATE.families).forEach(function (k) {
+    STATE.families[k].count = N.filter(function (n) { return n.family === k; }).length;
+  });
+
+  STATE.loaded = true;
+  paintChrome(d);
+  layoutDone();
+}
+
+/* ------------------------------------------------------------------
+   3. chrome — rails, stamp, record
+   ------------------------------------------------------------------ */
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+  });
+}
+function short(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+
+function paintChrome(d) {
+  var self = (d.fleet && d.fleet.self_id) || "centurion";
+  $("selfId").textContent = "CENTURION · " + self;
+  var gw = d.gateway && d.gateway.status;
+  $("stGateway").innerHTML = gw ? (gw.running ? '<span class="live">running</span>' : '<span class="bad">stopped</span>') : "—";
+  var prov = d.provider && d.provider.status;
+  $("stProvider").innerHTML = prov
+    ? '<span class="live">' + esc(prov.provider || "—") + "</span>"
+    : "—";
+  if (prov && prov.model) $("stProvider").setAttribute("title", prov.model);
+  var mem = d.memory && d.memory.snapshot;
+  $("stMemory").innerHTML = mem
+    ? '<span class="live">' + (mem.session_recall && mem.session_recall.sessions || 0) + "</span> sessions"
+    : "—";
+  tickClock();
+
+  /* instrument rows */
+  var rows = instrRows = $("instrRows");
+  rows.innerHTML = "";
+  STATE.instruments.forEach(function (it) {
+    var el = document.createElement("div");
+    el.className = "row";
+    el.dataset.id = it.id;
+    el.innerHTML = '<span class="l"><span class="glyph ' + (it.state === "hot" ? "amber" : "steel") +
+      '"></span>' + esc(short(it.label, 26)) + '</span><span class="v ' +
+      (it.state === "hot" ? "hot" : "ok") + '">' + esc(short(it.detail, 16)) + "</span>";
+    el.addEventListener("click", function () { selectById(it.id); });
+    rows.appendChild(el);
+  });
+  $("instrCount").textContent = STATE.instruments.length;
+
+  /* family rows */
+  var fams = $("famRows"); fams.innerHTML = "";
+  Object.keys(STATE.families).forEach(function (k) {
+    var f = STATE.families[k];
+    var el = document.createElement("div");
+    el.className = "row";
+    el.innerHTML = '<span class="l"><span class="glyph ' + f.glyph + '"></span>' + esc(f.label) +
+      '</span><span class="v">' + f.count + "</span>";
+    el.addEventListener("click", function () {
+      STATE.filter = STATE.filter === k ? null : k;
+      Array.prototype.forEach.call(fams.children, function (c) { c.classList.remove("on"); });
+      if (STATE.filter) el.classList.add("on");
+    });
+    fams.appendChild(el);
+  });
+
+  /* counts */
+  var attention = STATE.instruments.filter(function (i) { return i.state === "hot"; }).length;
+  $("fNodes").textContent = STATE.nodes.length;
+  $("fEdges").textContent = STATE.edges.length;
+  $("fClusters").textContent = STATE.nodes.filter(function (n) { return n.family === "cluster"; }).length;
+  $("fAttention").textContent = attention;
+  $("fSync").textContent = "synced " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (attention) { $("fAttention").style.color = "var(--amber)"; }
+
+  paintToolStrip();
+  paintRecord(STATE.primaryNode);
+  loadMotion();
+}
+
+var instrRows = null;
+
+function tickClock() {
+  var now = new Date();
+  $("stClock").innerHTML = now.toLocaleDateString([], { day: "2-digit", month: "short" })
+    + " · " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+setInterval(tickClock, 20000);
+
+/* ---- the tool strip: what this Brain can reach, along the bottom edge ---- */
+function paintToolStrip() {
+  var strip = $("toolstrip");
+  if (!strip) return;
+  strip.innerHTML = "";
+  var list = STATE.instruments.slice(0, 14);
+  list.forEach(function (it) {
+    var el = document.createElement("div");
+    el.className = "tool" + (it.state === "hot" ? " hot" : "");
+    el.dataset.id = it.id;
+    el.title = it.label + " — " + (it.detail || "");
+    var mono = (it.label || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase();
+    el.innerHTML = '<span class="pip"></span><span class="mono">' + esc(mono) + "</span>";
+    el.addEventListener("click", function () { selectById(it.id); });
+    strip.appendChild(el);
+  });
+}
+
+/* ---- the record panel ---- */
+function paintRecord(n) {
+  var el = $("record");
+  if (!n) {
+    el.innerHTML = '<div class="ttl">Record</div><div class="miss">No node selected.<em>' +
+      (STATE.offline.length ? "Unavailable: " + STATE.offline.map(function (o) { return o.name; }).join(", ") :
+        "Click any nerve to read it.") + "</em></div>";
+    return;
+  }
+  var d = n.data || {};
+  var html = "";
+
+  if (n.id === "core") {
+    html += '<div class="ttl">This Brain</div><div class="big">' + STATE.nodes.length +
+      " nerves of one system</div><div class=\"body\">Everything on this map is read live from the " +
+      "Brain's own bridge: skills on disk, the mission stack, instruments that can reach outside, " +
+      "and the sessions that have run.</div>";
+  } else if (n.mission) {
+    html += '<div class="ttl">' + (n === STATE.primaryNode ? "Primary mission" : "Supporting mission") +
+      '</div><div class="big">' + esc(d.title || "Mission") + "</div>";
+    if (d.statement) html += '<div class="body">' + esc(short(d.statement, 320)) + "</div>";
+    var tg = d.targets || d.active_targets || [];
+    if (tg.length) {
+      html += '<div class="ttl" style="margin-top:14px">Targets</div>';
+      tg.slice(0, 4).forEach(function (t) {
+        var must = /must/i.test(t.kind || t.priority || "");
+        html += '<div class="tgt' + (must ? " urgent" : "") + '"><span class="m">' +
+          esc((t.kind || t.priority || "—").slice(0, 4).toUpperCase()) + '</span><span class="t">' +
+          esc(short(t.title || t.statement || "", 120)) +
+          '<span class="s">' + esc(t.status || "open") + "</span></span></div>";
+      });
+      if (tg.length > 4) {
+        html += '<div class="meta" style="margin-top:8px"><span>and ' + (tg.length - 4) +
+          " more on the map</span></div>";
+      }
+    }
+  } else if (n.family === "target") {
+    html += '<div class="ttl">Target</div><div class="big">' + esc(short(n.label, 120)) +
+      '</div><div class="meta"><span>status <b>' + esc(d.status || "open") + "</b></span>" +
+      (d.kind ? "<span>kind <b>" + esc(d.kind) + "</b></span>" : "") + "</div>";
+    if (d.statement) html += '<div class="body">' + esc(short(d.statement, 320)) + "</div>";
+  } else if (n.skill) {
+    html += '<div class="ttl">Skill · ' + esc(d.category || "—") + '</div><div class="big">' +
+      esc(d.name || n.label) + "</div>";
+    if (d.description) html += '<div class="body">' + esc(d.description) + "</div>";
+    html += '<div class="meta"><span>' + (d.source === "brain" ? "self-built" : "bundled") + "</span>" +
+      "<span><b>" + (d.bytes ? Math.round(d.bytes / 102.4) / 10 + " kB" : "—") + "</b></span>" +
+      "<span>" + (d.lines || "—") + " lines</span>" +
+      ((d.linked_files && d.linked_files !== "[]") ? "<span>has references</span>" : "") + "</div>";
+    if (d.path) html += '<div class="meta" style="margin-top:8px"><span>' + esc(short(d.path, 44)) + "</span></div>";
+  } else if (n.cluster) {
+    html += '<div class="ttl">Cluster</div><div class="big">' + esc(d.name) +
+      '</div><div class="meta"><span><b>' + d.count + "</b> skills</span><span><b>" +
+      (Math.round((d.bytes || 0) / 102.4) / 10) + " kB</b> of instruction</span></div>" +
+      '<div class="body" style="margin-top:10px">' + esc(short((byCatNames(d.name) || []).join(" · "), 340)) + "</div>";
+  } else if (n.doc) {
+    html += '<div class="ttl">Document · ' + esc(d.doc_type || "other") + '</div><div class="big">' +
+      esc(short(d.title || "Untitled", 130)) + "</div>";
+    if (d.summary) html += '<div class="body">' + esc(short(d.summary, 340)) + "</div>";
+    html += '<div class="meta">' + (d.updated_at ? "<span>" + esc(String(d.updated_at).slice(0, 10)) + "</span>" : "") +
+      (d.source ? "<span>" + esc(d.source) + "</span>" : "") + "</div>";
+  } else if (n.family === "record" && n.cluster) {
+    var dl = (d.docs || []);
+    html += '<div class="ttl">Documents</div><div class="big">' + esc(n.label || d.name) +
+      '</div><div class="meta"><span><b>' + d.count + "</b> held</span></div>" +
+      '<div class="body" style="margin-top:10px">' +
+      esc(short(dl.slice(0, 6).map(function (x) { return x.title || ""; }).join(" · "), 340)) + "</div>";
+  } else if (n.instrument) {
+    html += '<div class="ttl">Instrument</div><div class="big">' + esc(n.label) +
+      '</div><div class="meta"><span>' + esc(n.detail || "") + "</span></div>" +
+      '<div class="body" style="margin-top:10px">An instrument is something this Brain can reach — ' +
+      "a messaging door, a scheduled job, a peer, or a store of memory.</div>";
+  } else if (n.family === "session") {
+    html += '<div class="ttl">Session</div><div class="big">' + esc(short(d.preview || d.id, 90)) +
+      '</div><div class="meta"><span>' + (d.message_count || 0) + " messages</span><span>" +
+      (d.source || "") + "</span><span>" +
+      (d.last_active ? new Date(d.last_active * 1000).toLocaleDateString([], { day: "2-digit", month: "short" }) : "") +
+      "</span></div>";
+  }
+  if (STATE.offline.length) {
+    html += '<div class="miss" style="margin-top:12px">Not read: <em>' +
+      STATE.offline.map(function (o) { return o.name + " — " + short(o.why, 60); }).join(" · ") + "</em></div>";
+  }
+  el.innerHTML = html;
+}
+
+var SKILLS_BY_CAT = {};
+function byCatNames(c) {
+  if (SKILLS_BY_CAT[c]) return SKILLS_BY_CAT[c];
+  var out = STATE.nodes.filter(function (n) { return n.skill && (n.data.category || "uncategorised") === c; })
+    .map(function (n) { return n.data.name; }).sort();
+  SKILLS_BY_CAT[c] = out;
+  return out;
+}
+
+/* ---- what is moving: the thought stream ---- */
+var motionSeen = [];
+function loadMotion() {
+  bridge("life_thoughts_list", { limit: 6 }).then(function (r) {
+    var t = (r && r.thoughts) || [];
+    paintMotion(t);
+  }).catch(function (e) {
+    $("motionBody").innerHTML = '<div class="miss">Thought stream unavailable<em>' +
+      esc(short(e.message || e, 60)) + "</em></div>";
+  });
+}
+function paintMotion(items) {
+  if (!items.length) {
+    $("motionBody").innerHTML = '<div class="miss">Nothing recorded yet.<em>The stream fills as work is done.</em></div>';
+    return;
+  }
+  if (items[0] && items[0].summary) $("ribbonText").textContent = short(items[0].summary, 120);
+  var html = "";
+  items.slice(0, 6).forEach(function (t) {
+    var when = t.created_at ? new Date(t.created_at).toLocaleDateString([], { day: "2-digit", month: "short" }) : "";
+    html += '<div class="act"><span><span class="pulse"></span>' + esc(short(t.summary || "", 118)) +
+      '</span><span class="when">' + esc(when) + "</span></div>";
+  });
+  $("motionBody").innerHTML = html;
+}
+
+/* ------------------------------------------------------------------
+   4. the drawing
+   ------------------------------------------------------------------ */
+var cv = $("nerve"), ctx = cv.getContext("2d");
+var W = 0, H = 0, DPR = 1;
+var CX = 0, CY = 0, FOCAL = 980;
+
+var VIEW = { x0: 0, x1: 0, y0: 0, y1: 0, w: 0, h: 0 };
+function measureView() {
+  /* The graph lives in the band between the two rails, not behind them.
+     Measured from the real elements so a rail that changes width at a
+     breakpoint cannot leave the system buried under it. */
+  var l = $("left").getBoundingClientRect();
+  var r = $("right").getBoundingClientRect();
+  var hd = $("head").getBoundingClientRect();
+  var ft = $("foot").getBoundingClientRect();
+  var hidden = window.innerWidth <= 940;
+  VIEW.x0 = hidden ? 8 : Math.max(0, l.right + 6);
+  VIEW.x1 = hidden ? window.innerWidth - 8 : Math.min(window.innerWidth, r.left - 6);
+  VIEW.y0 = Math.max(0, hd.bottom - 26);
+  VIEW.y1 = Math.min(window.innerHeight, ft.top - 58);
+  VIEW.w = Math.max(240, VIEW.x1 - VIEW.x0);
+  VIEW.h = Math.max(200, VIEW.y1 - VIEW.y0);
+}
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  cv.style.width = W + "px"; cv.style.height = H + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  measureView();
+  CX = VIEW.x0 + VIEW.w / 2;
+  CY = VIEW.y0 + VIEW.h / 2;
+  FOCAL = Math.max(720, Math.min(VIEW.w * 1.6, VIEW.h * 1.6));
+  BASE_ZOOM = Math.max(0.54, Math.min(1.8, VIEW.w / 1150));
+  cam.zoom = BASE_ZOOM; cam.tZoom = BASE_ZOOM;
+  if (typeof STATE !== "undefined" && STATE.instruments && STATE.instruments.length) {
+    try { paintRing(); } catch (e) { /* no ring yet */ }
+  }
+}
+var BASE_ZOOM = 1;
+window.addEventListener("resize", function () { resize(); });
+setTimeout(function () { resize(); }, 60);
+
+/* colour per family — the three signals, never more */
+var COLOUR = {
+  core:      [220, 186, 128],
+  mission:   [255, 180, 84],
+  target:    [255, 204, 132],
+  cluster:   [176, 141, 87],
+  self:      [220, 186, 128],
+  bundled:   [140, 147, 160],
+  instrument:[194, 200, 210],
+  session:   [140, 147, 160],
+  skill:     [140, 147, 160],
+  sibling:   [176, 141, 87],
+  record:    [194, 200, 210]
+};
+function rgba(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
+
+/* pre-rendered glow sprites, so a 60fps frame never builds a gradient */
+var SPRITE = {};
+function sprite(family, bucket) {
+  var key = family + ":" + bucket;
+  if (SPRITE[key]) return SPRITE[key];
+  var r = bucket, s = document.createElement("canvas");
+  s.width = s.height = r * 2;
+  var c = s.getContext("2d");
+  var col = COLOUR[family] || COLOUR.bundled;
+  var g = c.createRadialGradient(r, r, 0, r, r, r);
+  g.addColorStop(0, rgba(col, 0.95));
+  g.addColorStop(0.18, rgba(col, 0.55));
+  g.addColorStop(0.55, rgba(col, 0.14));
+  g.addColorStop(1, rgba(col, 0));
+  c.fillStyle = g; c.beginPath(); c.arc(r, r, r, 0, 7); c.fill();
+  SPRITE[key] = s;
+  return s;
+}
+function spriteFor(family, px) {
+  var b = px < 3 ? 6 : px < 5 ? 9 : px < 8 ? 14 : px < 12 ? 20 : px < 20 ? 32 : 52;
+  return { img: sprite(family, b), size: b };
+}
+
+/* projection */
+var ROT = { cy: 1, sy: 0, cp: 1, sp: 0 };
+function project(p) {
+  /* the camera stands at (fx,fy,fz) in the field and looks inward. Taking
+     the focus off every point BEFORE rotating is what makes the motion read
+     as travel: a nerve ahead of you grows and slides outward, one behind you
+     falls away. */
+  var x = p.x - cam.fx, y = p.y - cam.fy, z = p.z - cam.fz;
+  var x1 = x * ROT.cy - z * ROT.sy;
+  var z1 = x * ROT.sy + z * ROT.cy;
+  var y1 = y * ROT.cp - z1 * ROT.sp;
+  var z2 = y * ROT.sp + z1 * ROT.cp;
+  var zz = z2 + FOCAL / (0.9 * cam.zoom);
+  /* once the camera can travel, points can pass BEHIND it. A point behind the
+     lens has no honest screen position, so it is marked and dropped rather
+     than flung across the screen as a smear. */
+  if (zz < 60) return { x: -1e6, y: -1e6, z: z2, s: 0, behind: true };
+  var k = FOCAL / Math.max(120, zz);
+  return { x: CX + x1 * k, y: CY + y1 * k, z: z2, s: k, behind: false };
+}
+
+var pulses = [];
+
+/* One waypoint in the tour: pick something worth looking at — a cluster head,
+   a mission, the core — and drift the camera toward it. Never lands exactly on
+   the node, so the target stays in frame ahead of you rather than filling it. */
+function tourStep() {
+  var pool = STATE.nodes.filter(function (n) {
+    return (n.cluster || n.mission || n.id === "core") && n.pos;
+  });
+  if (!pool.length) { cam.dwell = 6000; return; }
+  cam.hop = (cam.hop + 1) % pool.length;
+  var n = pool[(cam.hop * 7 + ((Math.random() * 3) | 0)) % pool.length];
+  var k = 0.62 + Math.random() * 0.18;          // how far in we go
+  cam.tfx = n.pos.x * k;
+  cam.tfy = n.pos.y * k * 0.72;
+  cam.tfz = n.pos.z * k;
+  cam.tT = null;
+  if (cam.spin) cam.tYaw = cam.yaw + (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.4);
+  cam.dwell = 5200 + Math.random() * 3200;
+}
+function spawnPulse() {
+  if (!STATE.edges.length) return;
+  var e = STATE.edges[(Math.random() * STATE.edges.length) | 0];
+  if (e.family === "skill" && Math.random() < 0.55) return;      // keep the wiring quiet
+  pulses.push({ e: e, t: 0, v: 0.004 + Math.random() * 0.006, back: Math.random() < 0.5 });
+}
+
+var t0 = performance.now();
+var lastDraw = 0;
+function frame(now) {
+  /* 34 fps while the owner is looking at it, 9 fps when the window is not
+     focused — the map keeps breathing without owning a CPU core. */
+  var interval = document.hasFocus() ? 1000 / 34 : 1000 / 9;
+  if (now - lastDraw < interval) { requestAnimationFrame(frame); return; }
+  lastDraw = now;
+  var dt = Math.min(64, now - t0); t0 = now;
+
+  /* camera — angle AND position. The tour keeps the camera moving through
+     the field when the owner is not driving: it eases toward a waypoint,
+     holds while you look, then picks another. Grab it and it stops dead. */
+  if (!cam.dragging) {
+    if (cam.spin) cam.tYaw += dt * 0.000035;
+    cam.yaw += (cam.tYaw - cam.yaw) * 0.055;
+    cam.pitch += (cam.tPitch - cam.pitch) * 0.055;
+    if (cam.tour && !STATE.selected && STATE.nodes.length) {
+      cam.dwell -= dt;
+      if (cam.dwell <= 0) tourStep();
+    }
+  }
+  /* short, even easing on the position: too fast reads as a jump cut, too
+     slow and the whole screen feels heavy */
+  var kf = cam.dragging ? 0.16 : 0.021;
+  cam.fx += (cam.tfx - cam.fx) * kf;
+  cam.fy += (cam.tfy - cam.fy) * kf;
+  cam.fz += (cam.tfz - cam.fz) * kf;
+  if (!isFinite(cam.fx)) { cam.fx = cam.tfx = 0; }
+  if (!isFinite(cam.fy)) { cam.fy = cam.tfy = 0; }
+  if (!isFinite(cam.fz)) { cam.fz = cam.tfz = 0; }
+  cam.zoom += (cam.tZoom - cam.zoom) * 0.06;
+  cam.pitch = Math.max(-1.15, Math.min(1.15, cam.pitch));
+  ROT.cy = Math.cos(cam.yaw); ROT.sy = Math.sin(cam.yaw);
+  ROT.cp = Math.cos(cam.pitch); ROT.sp = Math.sin(cam.pitch);
+
+  ctx.clearRect(0, 0, W, H);
+
+  /* project once */
+  var i, n, p, N = STATE.nodes;
+  for (i = 0; i < N.length; i++) {
+    n = N[i]; p = project(n.pos);
+    n.sx = p.x; n.sy = p.y; n.z = p.z; n.sc = p.s; n.behind = p.behind;
+    var pr = n.size * p.s * 1.05;
+    n.px = Math.max(0.9, pr);
+    n.hit = Math.max(9, pr + 6);
+  }
+
+  /* cluster halos first: the tissue the nodes sit in. Without this the map
+     reads as a starfield; with it, each cluster is a lobe. */
+  var hubs = N.filter(function (x) { return x.cluster; })
+              .sort(function (m1, m2) { return m2.z - m1.z; });
+  for (i = 0; i < hubs.length; i++) {
+    var hn = hubs[i];
+    if (STATE.filter && STATE.filter !== "cluster" && STATE.filter !== "self" && STATE.filter !== "bundled") continue;
+    var hr = Math.max(18, hn.halo * hn.sc);
+    ctx.globalAlpha = Math.min(0.55, 0.20 * (1 - Math.min(1, Math.max(-1, hn.z / 1200)) * 0.5));
+    var hs = sprite(hn.pos.x < 0 ? "cluster" : "bundled", 52);
+    ctx.drawImage(hs, hn.sx - hr, hn.sy - hr, hr * 2, hr * 2);
+  }
+  ctx.globalAlpha = 1;
+
+  /* edges — quadratic arcs, weight by family */
+  var AMP = { skill: 0.46, sibling: 0.55, cluster: 0.30, instrument: 0.26, mission: 0.16, session: 0.30, record: 0.34 };
+  var BASE = { skill: 0.075, sibling: 0.13, cluster: 0.20, instrument: 0.22, mission: 0.36, session: 0.05, record: 0.11 };
+  var dim = STATE.query || STATE.filter;
+  for (i = 0; i < STATE.edges.length; i++) {
+    var e = STATE.edges[i], a = e.a, b = e.b;
+    if (a.behind || b.behind) continue;
+    var involving = ((a.id === STATE.selected) || (b.id === STATE.selected));
+    var aIn = !dim || passes(a), bIn = !dim || passes(b);
+    if (!aIn && !bIn) continue;
+    /* control point in 3D: midpoint pushed along a perpendicular */
+    var mx = (a.pos.x + b.pos.x) / 2, my = (a.pos.y + b.pos.y) / 2, mz = (a.pos.z + b.pos.z) / 2;
+    var dx = b.pos.x - a.pos.x, dy = b.pos.y - a.pos.y, dz = b.pos.z - a.pos.z;
+    var len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+    var px = dy * 0 - dz * 1, py = dz * 0 - dx * 0, pz = dx * 1 - dy * 0;   // d × up
+    var pl = Math.sqrt(px * px + py * py + pz * pz) || 1;
+    var amp = (AMP[e.family] || 0.2) * e.bow * len;
+    var c = project({ x: mx + px / pl * amp, y: my + py / pl * amp, z: mz + pz / pl * amp });
+    e._cx = c.x; e._cy = c.y; e._ok = true;
+
+    var depth = (a.z + b.z) * 0.5;
+    var fade = 1 - Math.min(1, Math.max(-1, depth / 900)) * 0.55;
+    var alpha = (BASE[e.family] || 0.1) * fade;
+    var col = COLOUR[e.family] || COLOUR.bundled;
+    if (involving) alpha = 0.62;
+    if (STATE.query && aIn && bIn) alpha = Math.max(alpha, 0.24);
+    if (aIn !== bIn) alpha *= 0.35;
+    ctx.strokeStyle = rgba(col, alpha);
+    ctx.lineWidth = involving ? 1.1 : (e.w > 1 ? 0.9 : 0.55);
+    ctx.beginPath();
+    ctx.moveTo(a.sx, a.sy);
+    ctx.quadraticCurveTo(c.x, c.y, b.sx, b.sy);
+    ctx.stroke();
+  }
+
+  /* pulses */
+  for (i = pulses.length - 1; i >= 0; i--) {
+    var pu = pulses[i]; pu.t += pu.v * dt * 0.06;
+    if (pu.t >= 1) { pulses.splice(i, 1); continue; }
+    if (!pu.e._ok) { pulses.splice(i, 1); continue; }
+    var aa = pu.back ? pu.e.b : pu.e.a, bb = pu.back ? pu.e.a : pu.e.b;
+    var tt = pu.t, u = 1 - tt;
+    var x = u * u * aa.sx + 2 * u * tt * pu.e._cx + tt * tt * bb.sx;
+    var y = u * u * aa.sy + 2 * u * tt * pu.e._cy + tt * tt * bb.sy;
+    var alpha2 = Math.sin(Math.PI * tt) * 0.9;
+    var col2 = COLOUR[pu.e.family] || COLOUR.bundled;
+    ctx.fillStyle = rgba(col2, alpha2);
+    ctx.beginPath(); ctx.arc(x, y, 1.35, 0, 7); ctx.fill();
+  }
+  if (Math.random() < 0.22) spawnPulse();
+  if (pulses.length > 42) pulses.splice(0, pulses.length - 42);
+
+  /* nodes, far to near */
+  var order = N.slice().sort(function (m1, m2) { return m2.z - m1.z; });
+  var placed = [];
+  for (i = 0; i < order.length; i++) {
+    n = order[i];
+    var isSel = n.id === STATE.selected, isHov = n.id === STATE.hovered;
+    var inScope = passes(n);
+    var alphaNode = inScope ? (1 - Math.min(1, Math.max(-1, n.z / 780)) * 0.78) : 0.12;
+    var px = n.px, sp = spriteFor(n.family, px);
+    var size = Math.max(1.5, px * (n.cluster || n.mission || n.family === "core" ? 3.1 : 1.7));
+    ctx.globalAlpha = Math.min(1, alphaNode);
+    ctx.drawImage(sp.img, n.sx - size / 2, n.sy - size / 2, size, size);
+
+    /* the solid centre of the node — engraved metal, not a blur */
+    if (px > 1.4) {
+      ctx.globalAlpha = Math.min(1, alphaNode) * 0.95;
+      ctx.fillStyle = rgba(COLOUR[n.family] || COLOUR.bundled, 0.92);
+      ctx.beginPath(); ctx.arc(n.sx, n.sy, Math.max(0.8, px * 0.52), 0, 7); ctx.fill();
+    }
+
+    /* the core gets rings */
+    if (n.id === "core") {
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = "rgba(220,186,128,.55)";
+      for (var r = 0; r < 3; r++) {
+        var rr = px * (2.2 + r * 1.15);
+        ctx.lineWidth = 0.6 - r * 0.14;
+        ctx.beginPath();
+        ctx.ellipse(n.sx, n.sy, rr, rr * (0.30 + 0.10 * r), cam.yaw * (r % 2 ? -1 : 1) + r, 0, 7);
+        ctx.stroke();
+      }
+    }
+
+    if (isSel || isHov) {
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = isSel ? "rgba(255,180,84,.95)" : "rgba(240,234,224,.65)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(n.sx, n.sy, Math.max(7, px + 6), 0, 7); ctx.stroke();
+      if (isSel) {
+        ctx.strokeStyle = "rgba(255,180,84,.3)";
+        ctx.beginPath(); ctx.arc(n.sx, n.sy, Math.max(12, px + 13), 0, 7); ctx.stroke();
+      }
+    }
+
+    /* labels: hubs always, instruments only when you are close, and no two
+       labels ever sit on top of each other — a placed label reserves its box
+       and the node tries below, above, then left and right of itself. */
+    var labelNow = (n.mission || n.cluster || n.family === "core" || isSel || isHov) &&
+                   (n.sc > 0.42 || isSel || isHov);
+    if (n.instrument) labelNow = (n.sc > 0.98 || isSel || isHov);
+    /* nothing printed outside the live band: a label under the footer reads
+       as a rendering fault, however pretty the numbers are */
+    if (labelNow && !isSel && !isHov && (n.sy < VIEW.y0 - 6 || n.sy > VIEW.y1 + 6)) labelNow = false;
+    if (labelNow && inScope) {
+      var fs = isSel || isHov ? 11.5 : Math.max(9.5, Math.min(11, 9.6 / Math.max(0.62, n.sc) * 0.78));
+      ctx.font = (isSel || isHov ? "600 " : "500 ") + fs + "px 'Instrument Sans', system-ui, sans-serif";
+      var txt = (n.label || "").toUpperCase();
+      var maxLen = n.cluster ? 16 : (n.mission ? 32 : 24);
+      if (txt.length > maxLen) txt = txt.slice(0, maxLen - 1) + "…";
+      var tw = ctx.measureText(txt).width;
+      var gap = Math.max(9, n.px + 8);
+      var cands = [
+        [n.sx, n.sy + gap + fs * 0.6],
+        [n.sx, n.sy - gap],
+        [n.sx + n.px + 8 + tw / 2, n.sy + fs * 0.35],
+        [n.sx - n.px - 8 - tw / 2, n.sy + fs * 0.35]
+      ];
+      var spot = null;
+      for (var ci = 0; ci < cands.length; ci++) {
+        var cxx = cands[ci][0], cyy = cands[ci][1];
+        var box = { x: cxx - tw / 2 - 3, y: cyy - fs, w: tw + 6, h: fs + 4 };
+        if (box.x < VIEW.x0 + 4 || box.x + box.w > VIEW.x1 - 4) continue;
+        var clash = false;
+        for (var pi = 0; pi < placed.length; pi++) {
+          var q = placed[pi];
+          if (box.x < q.x + q.w && box.x + box.w > q.x && box.y < q.y + q.h && box.y + box.h > q.y) { clash = true; break; }
+        }
+        /* and never across a hub — a label printed over the core or over a
+           cluster head is unreadable and makes the centre look broken */
+        if (!clash) {
+          for (var ni = 0; ni < hubs.length; ni++) {
+            var hn2 = hubs[ni];
+            if (hn2 === n || hn2.px < 3.4) continue;
+            var bx = Math.max(box.x, Math.min(hn2.sx, box.x + box.w));
+            var by = Math.max(box.y, Math.min(hn2.sy, box.y + box.h));
+            var ddx = hn2.sx - bx, ddy = hn2.sy - by;
+            if (Math.sqrt(ddx * ddx + ddy * ddy) < hn2.px + 3) { clash = true; break; }
+          }
+        }
+        if (!clash) { spot = { x: cxx, y: cyy, box: box, i: ci }; break; }
+      }
+      if (spot || isSel || isHov) {
+        var sx2 = spot ? spot.x : n.sx, sy2 = spot ? spot.y : n.sy + gap + fs * 0.6;
+        if (spot) placed.push(spot.box);
+        if (spot && spot.i >= 2) {
+          ctx.globalAlpha = 0.28;
+          ctx.strokeStyle = "rgba(240,234,224,.5)";
+          ctx.lineWidth = 0.5;
+          ctx.beginPath(); ctx.moveTo(n.sx, n.sy); ctx.lineTo(sx2, sy2 - fs * 0.3); ctx.stroke();
+        }
+        ctx.globalAlpha = isSel || isHov ? 1 : Math.min(0.78, 0.34 + n.sc * 0.4);
+        ctx.fillStyle = isSel ? "#FFCC84" : (isHov ? "#F0EAE0" : "rgba(240,234,224,.66)");
+        ctx.textAlign = "center";
+        ctx.fillText(txt, sx2, sy2);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  requestAnimationFrame(frame);
+}
+
+function passes(n) {
+  if (STATE.filter) {
+    if (STATE.filter === "mission") return n.mission || n.family === "target";
+    if (n.family !== STATE.filter) return false;
+  }
+  if (STATE.query) {
+    var q = STATE.query;
+    return (n.label || "").toLowerCase().indexOf(q) >= 0 ||
+           (n.data && (n.data.category || "").toLowerCase().indexOf(q) >= 0);
+  }
+  return true;
+}
+
+/* ------------------------------------------------------------------
+   5. touch — orbit, zoom, select
+   ------------------------------------------------------------------ */
+var drag = { on: false, x: 0, y: 0, moved: 0 };
+cam.dragging = false;
+
+cv.addEventListener("pointerdown", function (e) {
+  drag.on = true; drag.x = e.clientX; drag.y = e.clientY; drag.moved = 0;
+  cam.dragging = true; cv.classList.add("drag");
+  /* taking the controls freezes the camera where it stands — it does not keep
+     sliding toward a waypoint under your hand */
+  cam.tfx = cam.fx; cam.tfy = cam.fy; cam.tfz = cam.fz;
+  cam.tour = false;
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener("pointermove", function (e) {
+  var mx = e.clientX, my = e.clientY;
+  if (drag.on) {
+    var dx = mx - drag.x, dy = my - drag.y;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
+    cam.yaw -= dx * 0.005; cam.tYaw = cam.yaw;
+    cam.pitch += dy * 0.004; cam.tPitch = cam.pitch;
+    drag.x = mx; drag.y = my;
+    return;
+  }
+  hoverAt(mx, my);
+});
+cv.addEventListener("pointerup", function (e) {
+  drag.on = false; cam.dragging = false; cv.classList.remove("drag");
+  if (drag.moved < 6) clickAt(e.clientX, e.clientY);
+  else if (!STATE.selected) { cam.tour = true; cam.dwell = 1400; }   // hand back
+});
+cv.addEventListener("pointerleave", function () {
+  drag.on = false; cam.dragging = false; cv.classList.remove("drag");
+  STATE.hovered = null;
+});
+cv.addEventListener("wheel", function (e) {
+  e.preventDefault();
+  cam.tZoom = Math.max(BASE_ZOOM * 0.6, Math.min(BASE_ZOOM * 3.6, cam.tZoom * (e.deltaY > 0 ? 0.92 : 1.086)));
+}, { passive: false });
+
+function pick(mx, my) {
+  var best = null, bestD = 1e9;
+  for (var i = 0; i < STATE.nodes.length; i++) {
+    var n = STATE.nodes[i];
+    if (!passes(n)) continue;
+    var dx = n.sx - mx, dy = n.sy - my;
+    var d = Math.sqrt(dx * dx + dy * dy);
+    var lim = n.hit + (n.family === "skill" ? 3 : 0);
+    if (d < lim && d < bestD) { bestD = d; best = n; }
+  }
+  return best;
+}
+function hoverAt(mx, my) {
+  var n = pick(mx, my);
+  var id = n ? n.id : null;
+  if (id !== STATE.hovered) {
+    STATE.hovered = id;
+    cv.style.cursor = n ? "pointer" : "grab";
+  }
+}
+function clickAt(mx, my) {
+  var n = pick(mx, my);
+  if (!n) { select(null); return; }
+  selectById(n.id);
+}
+function selectById(id) {
+  var n = STATE.nodes.filter(function (x) { return x.id === id; })[0];
+  if (!n) return;
+  STATE.selected = id;
+  paintRecord(n);
+  /* put the selected nerve dead centre: move the camera to it rather than
+     turning the sphere toward it, so the rest of the field slides away */
+  cam.tfx = n.pos.x; cam.tfy = n.pos.y; cam.tfz = n.pos.z;
+  cam.tYaw = cam.yaw;
+  cam.spin = false;
+  cam.tour = false;
+  cam.tZoom = Math.max(cam.tZoom, BASE_ZOOM * 1.25);
+  Array.prototype.forEach.call(document.querySelectorAll("#left .row"), function (r) {
+    r.classList.toggle("on", r.dataset.id === id);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#ring .rb"), function (r) {
+    r.classList.toggle("on", r.dataset.id === id);
+  });
+}
+function select(n) {
+  STATE.selected = n ? n.id : null;
+  paintRecord(n || STATE.primaryNode);
+  cam.spin = !n;
+  cam.tour = !n;
+  if (!n) cam.dwell = 900;          // resume travelling shortly after release
+  Array.prototype.forEach.call(document.querySelectorAll("#left .row"), function (r) {
+    r.classList.remove("on");
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#ring .rb"), function (r) {
+    r.classList.remove("on");
+  });
+}
+window.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") { select(null); $("q").value = ""; STATE.query = ""; $("qcount").textContent = ""; }
+});
+
+/* search */
+$("q").addEventListener("input", function (e) {
+  STATE.query = e.target.value.trim().toLowerCase();
+  if (!STATE.query) { $("qcount").textContent = ""; return; }
+  var hits = STATE.nodes.filter(function (n) { return n.skill && passes(n); });
+  $("qcount").textContent = hits.length ? hits.length + " found" : "none";
+  if (hits.length) {
+    STATE.selected = hits[0].id;
+    paintRecord(hits[0]);
+  }
+});
+$("refresh").addEventListener("click", function () {
+  $("fSync").textContent = "reading…";
+  STATE.offline = [];
+  loadAll().then(function () { loadMotion(); });
+});
+
+/* ------------------------------------------------------------------
+   6. go
+   ------------------------------------------------------------------ */
+
+/* The ring: the instruments the Brain actually holds, set on an ellipse just
+   inside the live band. Not decoration — each button is a door to the same
+   record the left rail opens. It exists so the edges of the screen read as a
+   cockpit around the nervous system instead of a column beside it. */
+function paintRing() {
+  var host = $("ring");
+  if (!host) return;
+  /* the instruments the owner actually reaches for first — the gateway and the
+     memory — then the scheduled work. A ring of twelve cron hashes is a wall of
+     noise; a ring of doors is an instrument panel. */
+  var all = STATE.instruments || [];
+  var first = all.filter(function (i) { return /^(gw|mem):/.test(i.id); });
+  var rest = all.filter(function (i) { return !/^(gw|mem):/.test(i.id); });
+  var items = first.concat(rest).slice(0, 12);
+  if (!items.length) { host.innerHTML = ""; return; }
+  host.innerHTML = "";
+  var rx = Math.max(120, VIEW.w / 2 - 34);
+  var ry = Math.max(90, VIEW.h / 2 - 30);
+  var cx = CX, cy = CY;
+  var n = items.length;
+  items.forEach(function (it, i) {
+    var a = (i / n) * Math.PI * 2 - Math.PI / 2;
+    var el = document.createElement("div");
+    el.className = "rb" + (it.state === "hot" ? " hot" : "");
+    el.dataset.id = it.id;
+    el.style.left = (cx + Math.cos(a) * rx) + "px";
+    el.style.top = (cy + Math.sin(a) * ry) + "px";
+    var nm = String(it.label || it.name || it.id || "").replace(/[^A-Za-z0-9]/g, " ");
+    var parts = nm.trim().split(/\s+/).filter(Boolean);
+    el.textContent = (parts.length > 1
+      ? (parts[0].length <= 3 ? parts[0]
+         : parts[0].slice(0, 1) + (parts[1] || "").slice(0, 2))
+      : (parts[0] || "?").slice(0, 3)).toUpperCase();
+    el.title = (it.label || it.id) + (it.detail ? " — " + it.detail : "");
+    el.addEventListener("click", function () { selectById(it.id); });
+    host.appendChild(el);
+  });
+}
+
+function layoutDone() {
+  /* frame the system: pull back on wide screens, in on narrow */
+  cam.tZoom = BASE_ZOOM; cam.zoom = BASE_ZOOM;
+  try { paintRing(); } catch (e) { /* the ring is the last thing to arrive */ }
+  $("fSync").textContent = "synced " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  var veil = $("veil");
+  veil.classList.add("gone");
+  setTimeout(function () { veil.style.display = "none"; }, 600);
+}
+
+resize();
+requestAnimationFrame(frame);
+loadAll().catch(function (e) {
+  failure("brain", e);
+  layoutDone();
+  paintRecord(null);
+});
+
+/* Live: the same thought stream the deck already exposes. A pulse on the map
+   and one line at the top, so the screen is never still. */
+function startStream() {
+  if (!window.EventSource) return;
+  try {
+    var es = new EventSource("/api/stream");
+    es.addEventListener("thought", function (ev) {
+      try {
+        var t = JSON.parse(ev.data);
+        if (t && t.summary) {
+          $("ribbonText").textContent = short(t.summary, 120);
+          for (var k = 0; k < 3; k++) spawnPulse();
+        }
+      } catch (e) { /* a malformed line is not worth a broken screen */ }
+    });
+    es.onerror = function () { /* keep the last line; poll below covers it */ };
+  } catch (e) { /* SSE unavailable — the 60s poll still updates the panel */ }
+}
+startStream();
+
+/* keep the right-hand stream warm without hammering the bridge */
+setInterval(function () { if (STATE.loaded) loadMotion(); }, 60000);
+</script>
+</body>
+</html>
