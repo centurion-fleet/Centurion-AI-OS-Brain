@@ -77,6 +77,7 @@ mod home_page;
     clippy::too_many_lines
 )]
 mod mission_deck_page;
+mod plexus_page;
 #[cfg(target_os = "linux")]
 #[allow(
     dead_code,
@@ -1868,6 +1869,8 @@ The Brain here is the product; the phone is the remote.",
 
         let (chat, chat_handle) = build_chat_page();
         let (skills, skills_handle) = crate::skills_page::build();
+        // Plexus — the single-screen nervous map. First tab, opening view.
+        let plexus = crate::plexus_page::build();
 
         let stack = gtk::Stack::builder()
             .transition_type(gtk::StackTransitionType::Crossfade)
@@ -1907,12 +1910,15 @@ The Brain here is the product; the phone is the remote.",
             })
         };
 
+        stack.add_titled(&plexus, Some("plexus"), "Plexus");
         stack.add_titled(&chat, Some("chat"), "Chat");
         stack.add_titled(&home, Some("missions"), "Stillpoint");
         stack.add_titled(&skills, Some("skills"), "Skills");
         stack.add_titled(&settings_scroll, Some("settings"), "You");
-        stack.set_visible_child_name("missions");
+        stack.set_visible_child_name("plexus");
         chat.set_vexpand(true);
+        plexus.set_vexpand(true);
+        plexus.set_hexpand(true);
         home.set_vexpand(true);
         skills.set_vexpand(true);
         settings_scroll.set_vexpand(true);
@@ -1921,6 +1927,7 @@ The Brain here is the product; the phone is the remote.",
         let (tab_bar, tab_badges_ui) = build_attention_tab_bar(
             &stack,
             &[
+                ("plexus", "Plexus"),
                 ("chat", "Chat"),
                 ("missions", "Stillpoint"),
                 ("skills", "Skills"),
