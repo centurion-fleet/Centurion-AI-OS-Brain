@@ -381,6 +381,27 @@ function edge(a, b, family, w) {
    ------------------------------------------------------------------ */
 function failure(name, err) { STATE.offline.push({ name: name, why: String(err && err.message || err || "no answer") }); }
 
+/* What the map actually draws, and no more — the shape of the payload the
+   bridge gave us, cut down so a whole snapshot fits in localStorage. */
+function leanSnapshot(g) {
+  var out = {};
+  for (var k in g) out[k] = g[k];
+  if (out.skills && out.skills.skills) {
+    out.skills = {
+      categories: out.skills.categories || [],
+      skills: out.skills.skills.map(function (s) {
+        return { name: s.name, category: s.category, source: s.source,
+                 lines: s.lines, bytes: s.bytes,
+                 description: s.description ? String(s.description).slice(0, 160) : undefined };
+      })
+    };
+  }
+  if (out.documents && out.documents.documents && out.documents.documents.length > 120) {
+    out.documents = { documents: out.documents.documents.slice(0, 120) };
+  }
+  return out;
+}
+
 function loadAll() {
   var jobs = [
     ["skills", bridge("skills_catalogue", null, 60000)],
@@ -401,6 +422,12 @@ function loadAll() {
     var got = {};
     pairs.forEach(function (p) { got[p.k] = p.v; });
     build(got);
+    /* keep this for the next open, so the map is on screen before the bridge
+       is asked again. Stored lean: the catalogue carries far more per skill
+       than the map draws, and the whole of it does not fit in window storage. */
+    try {
+      localStorage.setItem("plexus.snapshot.v1", JSON.stringify(leanSnapshot(got)));
+    } catch (e1) { /* storage full or refused: the map still works live */ }
   });
 }
 
@@ -891,7 +918,7 @@ function paintMotion(items) {
     $("motionBody").innerHTML = '<div class="miss">Nothing recorded yet.<em>The stream fills as work is done.</em></div>';
     return;
   }
-  if (items[0] && items[0].summary) $("ribbonText").textContent = short(items[0].summary, 120);
+  if (items[0] && items[0].summary && !STATE.lastThought) $("ribbonText").textContent = short(items[0].summary, 120);
   var html = "";
   items.slice(0, 6).forEach(function (t) {
     var when = t.created_at ? new Date(t.created_at).toLocaleDateString([], { day: "2-digit", month: "short" }) : "";
@@ -1082,31 +1109,68 @@ function spiderPick() {
   SPIDER.dwell = 2600 + Math.random() * 3000;
 }
 
-/* A thought just landed: go and be where the Brain is thinking. Match the
-   words in the thought against the cluster heads; if nothing matches, the
-   spider still turns toward a fresh part of the map rather than sitting on
-   whatever it was reading. rush makes the body cross the field quicker and
-   the legs reach further per frame — the picture of reading speed. */
-function spiderNotice(text) {
+/* A thought just landed. Two ways to know where it came from, and the first is
+   fact, not guesswork: the thought carries the mission (and sometimes the
+   target) it was recorded against, and those nodes are on this map. So the eye
+   goes to the mission the Brain was actually working on. Only if that node is
+   absent does it fall back to matching the words of the thought against the
+   topic names — and if neither matches, it stays where it is. */
+function spiderNode(id) {
+  for (var i = 0; i < STATE.nodes.length; i++) {
+    if (STATE.nodes[i].id === id) return STATE.nodes[i];
+  }
+  return null;
+}
+
+function spiderNearestHub(pos) {
+  var hubs = spiderHubs(), best = null, bd = Infinity;
+  for (var i = 0; i < hubs.length; i++) {
+    var dx = hubs[i].pos.x - pos.x, dy = hubs[i].pos.y - pos.y, dz = hubs[i].pos.z - pos.z;
+    var d = dx * dx + dy * dy + dz * dz;
+    if (d < bd) { bd = d; best = hubs[i]; }
+  }
+  return best;
+}
+
+var SPIDER_STOP = { "saved": 1, "document": 1, "notes": 1, "note": 1, "report": 1, "update": 1,
+                    "draft": 1, "2026": 1, "target": 1, "mission": 1, "review": 1 };
+
+function spiderNotice(text, ref) {
   var t = String(text || "").toLowerCase();
   var hubs = spiderHubs();
-  if (!hubs.length) return;
+  if (!hubs.length) return null;
+
+  /* 1. the fact: the node this thought is recorded against */
+  var node = null;
+  if (ref && ref.target_id) node = spiderNode("target:" + ref.target_id);
+  if (!node && ref && ref.mission_id) node = spiderNode("mission:" + ref.mission_id);
+  if (node) {
+    SPIDER.tx = node.pos.x * 0.9; SPIDER.ty = node.pos.y * 0.9; SPIDER.tz = node.pos.z * 0.9;
+    SPIDER.dwell = Math.max(SPIDER.dwell, 1600);
+    SPIDER.rush = 1;
+    /* the target is the mission node itself — do not hand a cluster the glow
+       just because it happens to sit nearby; nothing there was read */
+    spiderJump(node);
+    return { label: short(node.label || "", 34), node: node };
+  }
+
+  /* 2. the fallback: the thought's words against the topic names */
   var hits = [];
   if (t.length > 12) {
     for (var i = 0; i < hubs.length; i++) {
-      var lab = String(hubs[i].label || hubs[i].id || "").toLowerCase().replace(/[-_]/g, " ");
-      var words = lab.split(/\s+/).filter(function (w) { return w.length > 4; });
+      var words = String(hubs[i].label || hubs[i].id || "").toLowerCase().replace(/[-_]/g, " ").split(/\s+/);
       for (var w = 0; w < words.length; w++) {
-        if (t.indexOf(words[w]) >= 0) { hits.push(hubs[i]); break; }
+        if (words[w].length > 4 && !SPIDER_STOP[words[w]] && t.indexOf(words[w]) >= 0) { hits.push(hubs[i]); break; }
       }
     }
   }
-  var h = hits.length ? hits[Math.floor(Math.random() * hits.length)]
-                      : hubs[Math.floor(Math.random() * hubs.length)];
+  if (!hits.length) return null;
+  var h = hits[Math.floor(Math.random() * hits.length)];
   SPIDER.tx = h.pos.x * 0.88; SPIDER.ty = h.pos.y * 0.88; SPIDER.tz = h.pos.z * 0.88;
   SPIDER.dwell = Math.max(SPIDER.dwell, 1600);
   SPIDER.rush = 1;
   spiderJump(h);
+  return { label: h.label || h.id || "", node: null };
 }
 
 function spiderUpdate(dt) {
@@ -1118,10 +1182,16 @@ function spiderUpdate(dt) {
   if (!SPIDER.primed) {
     SPIDER.primed = true;
     SPIDER.x = SPIDER.tx = 0; SPIDER.y = SPIDER.ty = 0; SPIDER.z = SPIDER.tz = 0;
-    spiderPick();
+    /* It begins at the centre, at the being, and waits for the first thought
+       to move it. No random opening move. */
   }
   SPIDER.dwell -= dt;
-  if (SPIDER.dwell <= 0) spiderPick();
+  if (SPIDER.dwell <= 0) {
+    /* Nothing new has come through the thought stream, so there is nothing to
+       read: the body waits where the Brain last thought. It does not wander
+       for the sake of motion — every move it makes is a response to a thought. */
+    SPIDER.dwell = 1200;
+  }
   SPIDER.rush = Math.max(0, (SPIDER.rush || 0) - dt / 4200);
   var f = 1 - Math.exp(-dt / (3200 - 2300 * SPIDER.rush));   /* quiet until the Brain is thinking */
   SPIDER.x += (SPIDER.tx - SPIDER.x) * f;
@@ -1464,13 +1534,13 @@ function frame(now) {
     var eth = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
     var cglow = hn._glow || 0;
     var breathe = 1 + 0.035 * Math.sin(now / 2600 + hn.sx * 0.01) + 0.10 * cglow;
-    var rx = Math.max(17, (Math.sqrt(l1) * 1.75 + 9) * breathe);
-    var ry = Math.max(14, (Math.sqrt(l2) * 1.75 + 9) * breathe);
+    var rx = Math.max(17, (Math.sqrt(l1) * 1.95 + 12) * breathe);
+    var ry = Math.max(14, (Math.sqrt(l2) * 1.95 + 12) * breathe);
 
     /* the colour's own halo, out past the cell edge — enough to read as a
        lit body, not so much that neighbours add into one giant cloud */
     var hr = Math.max(18, hn.halo * hn.sc);
-    ctx.globalAlpha = Math.min(0.30, 0.14 * (1 - Math.min(1, Math.max(-1, hn.z / 1200)) * 0.5))
+    ctx.globalAlpha = Math.min(0.34, 0.18 * (1 - Math.min(1, Math.max(-1, hn.z / 1200)) * 0.5))
                      * (1 + 0.5 * cglow);
     var hs = sprite(hn.pos.x < 0 ? "cluster" : "bundled", 52);
     var hrr = Math.max(rx, ry) * 1.42;
@@ -1491,10 +1561,10 @@ function frame(now) {
     ctx.translate(ecx, ecy); ctx.rotate(eth); ctx.scale(rx, ry);
     ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.clip();
     var grad = ctx.createRadialGradient(0, 0, 0.04, 0, 0, 1);
-    grad.addColorStop(0, rgba(ccol, 0.48 + 0.26 * cglow));
-    grad.addColorStop(0.28, rgba(ccol, 0.30 + 0.18 * cglow));
-    grad.addColorStop(0.55, rgba(ccol, 0.12 + 0.08 * cglow));
-    grad.addColorStop(0.78, rgba(ccol, 0.035 + 0.02 * cglow));
+    grad.addColorStop(0, rgba(ccol, 0.52 + 0.26 * cglow));
+    grad.addColorStop(0.35, rgba(ccol, 0.36 + 0.20 * cglow));
+    grad.addColorStop(0.65, rgba(ccol, 0.20 + 0.12 * cglow));
+    grad.addColorStop(0.85, rgba(ccol, 0.08 + 0.05 * cglow));
     grad.addColorStop(1, rgba(ccol, 0));
     ctx.globalAlpha = 1;
     ctx.fillStyle = grad;
@@ -1885,6 +1955,14 @@ function paintRing() {
 function layoutDone() {
   /* frame the system: pull back on wide screens, in on narrow */
   cam.tZoom = BASE_ZOOM; cam.zoom = BASE_ZOOM;
+  /* the thought stream replays what the Brain last did the moment the page
+     opens — before these nodes exist. Now they do: send the eye to it. */
+  if (STATE.lastThought) {
+    try {
+      var r = spiderNotice(STATE.lastThought.summary, STATE.lastThought);
+      if (r) $("ribbonText").textContent = (r.label ? r.label.toUpperCase() + " · " : "") + short(STATE.lastThought.summary, 110);
+    } catch (e) { /* the map is drawn; this is only the opening move */ }
+  }
   try { paintRing(); } catch (e) { /* the ring is the last thing to arrive */ }
   $("fSync").textContent = "synced " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   var veil = $("veil");
@@ -1894,6 +1972,23 @@ function layoutDone() {
 
 resize();
 requestAnimationFrame(frame);
+
+/* Open instantly. The last good snapshot is kept in this window's own storage,
+   so the map is drawn on the first frame — before a single question is asked of
+   the Brain — and the live answer replaces it a moment later. Nothing here is
+   invented: it is the same data the Brain gave us last time we asked. */
+(function () {
+  try {
+    var raw = localStorage.getItem("plexus.snapshot.v1");
+    if (!raw) return;
+    var cached = JSON.parse(raw);
+    if (!cached || typeof cached !== "object") return;
+    build(cached);
+    STATE.loaded = true;
+    layoutDone();
+  } catch (e) { /* a bad cache is not worth a blank screen */ }
+})();
+
 loadAll().catch(function (e) {
   failure("brain", e);
   layoutDone();
@@ -1910,9 +2005,11 @@ function startStream() {
       try {
         var t = JSON.parse(ev.data);
         if (t && t.summary) {
-          $("ribbonText").textContent = short(t.summary, 120);
+          STATE.lastThought = t;
+          var read = spiderNotice(t.summary, t);
+          var topic = read ? read.label : "";
+          $("ribbonText").textContent = (topic ? topic.toUpperCase() + " · " : "") + short(t.summary, 110);
           for (var k = 0; k < 3; k++) spawnPulse();
-          spiderNotice(t.summary);
         }
       } catch (e) { /* a malformed line is not worth a broken screen */ }
     });
