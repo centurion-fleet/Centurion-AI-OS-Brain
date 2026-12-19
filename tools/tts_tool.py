@@ -203,7 +203,7 @@ DEFAULT_ELEVENLABS_VOICE_ID = "pNInz6obpgDQGcFmaJgB"  # Adam
 # hold either the alias below or a raw voice ID). "jarvis" is the male house
 # voice; "friday" is the female one, offered to users who ask for a female voice.
 ELEVENLABS_VOICE_ALIASES = {
-    "jarvis": "wDsJlOXPqcvIUKdLXjDs",  # Centurion Jarvis — male, default
+    "titus": "WzmlX931X1K9JlyMCDRq",   # John Shaw — male, default (Titus's voice)
     "friday": "wJA0WSM3SFoaAlEfLkf2",  # Centurion Friday — female
 }
 DEFAULT_ELEVENLABS_MODEL_ID = "eleven_multilingual_v2"

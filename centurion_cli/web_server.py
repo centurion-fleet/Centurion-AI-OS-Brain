@@ -286,8 +286,8 @@ _SCHEMA_OVERRIDES: Dict[str, Dict[str, Any]] = {
     },
     "tts.elevenlabs.voice_id": {
         "type": "select",
-        "description": "ElevenLabs voice — jarvis (male, default) or friday (female)",
-        "options": ["jarvis", "friday"],
+        "description": "ElevenLabs voice — titus (male, default) or friday (female)",
+        "options": ["titus", "friday"],
     },
     "stt.provider": {
         "type": "select",
