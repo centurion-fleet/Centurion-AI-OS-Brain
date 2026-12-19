@@ -26,7 +26,7 @@ import { Button } from "@nous-research/ui/ui/components/button";
 import { Typography } from "@/components/NouiTypography";
 import { CENTURION_BASE_PATH } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { Copy, PanelRight, X } from "lucide-react";
+import { Copy, PanelRight, Square, Volume2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
@@ -123,6 +123,11 @@ export default function ChatPage({ isActive = true }: { isActive?: boolean }) {
   );
   const [copyState, setCopyState] = useState<"idle" | "copied">("idle");
   const copyResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // "Play voice" button: speaks the last assistant reply through the
+  // Brain's own TTS setting (provider + named voice alias).
+  const [speakState, setSpeakState] = useState<"idle" | "loading" | "playing">("idle");
+  const lastReplyRef = useRef<string>("");
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   // Raw state for the mobile side-sheet + a derived value that force-
   // closes whenever the chat tab isn't active.  The *derived* value is
   // what side-effects (body-scroll lock, keydown listener, portal render)
@@ -264,6 +269,98 @@ export default function ChatPage({ isActive = true }: { isActive?: boolean }) {
     copyResetRef.current = setTimeout(() => setCopyState("idle"), 1500);
     termRef.current?.focus();
   };
+
+  // Subscribe to this tab's PTY-child event stream (/api/events) purely to
+  // remember the last completed assistant reply — tui_gateway emits
+  // `message.complete` with the full final text. That text is what the
+  // "play voice" button sends to /api/tts.
+  useEffect(() => {
+    const token = window.__CENTURION_SESSION_TOKEN__;
+    if (!token || !channel) return;
+
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const qs = new URLSearchParams({ token, channel });
+    const ws = new WebSocket(
+      `${proto}//${window.location.host}${CENTURION_BASE_PATH}/api/events?${qs.toString()}`,
+    );
+
+    ws.addEventListener("message", (ev) => {
+      try {
+        const frame = JSON.parse(ev.data) as {
+          method?: string;
+          params?: { type?: string; payload?: { text?: string } };
+        };
+        if (frame?.method !== "event") return;
+        const { type, payload } = frame.params ?? {};
+        if (
+          type === "message.complete" &&
+          typeof payload?.text === "string" &&
+          payload.text.trim()
+        ) {
+          lastReplyRef.current = payload.text;
+        }
+      } catch {
+        // malformed frame — ignore
+      }
+    });
+
+    return () => ws.close();
+  }, [channel]);
+
+  const stopSpeaking = useCallback(() => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audioRef.current = null;
+    }
+    setSpeakState("idle");
+  }, []);
+
+  const speakText = useCallback(async (text: string) => {
+    setSpeakState("loading");
+    try {
+      const blob = await api.speakText(text);
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      const finish = () => {
+        URL.revokeObjectURL(url);
+        if (audioRef.current === audio) audioRef.current = null;
+        setSpeakState("idle");
+      };
+      audio.addEventListener("ended", finish);
+      audio.addEventListener("error", finish);
+      setSpeakState("playing");
+      await audio.play().catch((err) => {
+        console.warn("[dashboard tts] playback failed:", err);
+        finish();
+      });
+    } catch (err) {
+      console.warn("[dashboard tts] speak failed:", err);
+      setSpeakState("idle");
+    }
+  }, []);
+
+  const handleSpeakLast = () => {
+    if (speakState === "playing") {
+      stopSpeaking();
+      return;
+    }
+    if (speakState === "loading") return;
+    const text = lastReplyRef.current;
+    if (!text.trim()) return;
+    void speakText(text);
+    termRef.current?.focus();
+  };
+
+  // Stop any in-flight playback if the page unmounts.
+  useEffect(
+    () => () => {
+      audioRef.current?.pause();
+      audioRef.current = null;
+    },
+    [],
+  );
 
   useEffect(() => {
     const host = hostRef.current;
@@ -813,30 +910,67 @@ export default function ChatPage({ isActive = true }: { isActive?: boolean }) {
             className="centurion-chat-xterm-host min-h-0 min-w-0 flex-1"
           />
 
-          <Button
-            ghost
-            onClick={handleCopyLast}
-            title="Copy last assistant response as raw markdown"
-            aria-label="Copy last assistant response"
+          <div
             className={cn(
-              "absolute z-10",
-              "normal-case tracking-normal font-normal",
-              "rounded border border-current/30",
-              "bg-black/20 backdrop-blur-sm",
-              "opacity-70 hover:opacity-100 hover:border-current/60",
-              "transition-opacity duration-150",
-              "bottom-2 right-2 px-2 py-1 text-xs sm:bottom-3 sm:right-3 sm:px-2.5 sm:py-1.5",
-              "lg:bottom-4 lg:right-4",
+              "absolute z-10 flex items-center gap-1.5",
+              "bottom-2 right-2 sm:bottom-3 sm:right-3 lg:bottom-4 lg:right-4",
             )}
-            style={{ color: TERMINAL_THEME.foreground }}
           >
-            <span className="inline-flex items-center gap-1.5">
-              <Copy className="h-3 w-3 shrink-0" />
-              <span className="hidden min-[400px]:inline tracking-wide">
-                {copyState === "copied" ? "copied" : "copy last response"}
+            <Button
+              ghost
+              onClick={handleSpeakLast}
+              title="Play the last assistant response aloud"
+              aria-label="Play last assistant response"
+              disabled={speakState === "loading"}
+              className={cn(
+                "normal-case tracking-normal font-normal",
+                "rounded border border-current/30",
+                "bg-black/20 backdrop-blur-sm",
+                "opacity-70 hover:opacity-100 hover:border-current/60",
+                "transition-opacity duration-150",
+                "px-2 py-1 text-xs sm:px-2.5 sm:py-1.5",
+              )}
+              style={{ color: TERMINAL_THEME.foreground }}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                {speakState === "playing" ? (
+                  <Square className="h-3 w-3 shrink-0" />
+                ) : (
+                  <Volume2 className="h-3 w-3 shrink-0" />
+                )}
+                <span className="hidden min-[400px]:inline tracking-wide">
+                  {speakState === "loading"
+                    ? "preparing voice…"
+                    : speakState === "playing"
+                      ? "stop"
+                      : "play voice"}
+                </span>
               </span>
-            </span>
-          </Button>
+            </Button>
+
+            <Button
+              ghost
+              onClick={handleCopyLast}
+              title="Copy last assistant response as raw markdown"
+              aria-label="Copy last assistant response"
+              className={cn(
+                "normal-case tracking-normal font-normal",
+                "rounded border border-current/30",
+                "bg-black/20 backdrop-blur-sm",
+                "opacity-70 hover:opacity-100 hover:border-current/60",
+                "transition-opacity duration-150",
+                "px-2 py-1 text-xs sm:px-2.5 sm:py-1.5",
+              )}
+              style={{ color: TERMINAL_THEME.foreground }}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Copy className="h-3 w-3 shrink-0" />
+                <span className="hidden min-[400px]:inline tracking-wide">
+                  {copyState === "copied" ? "copied" : "copy last response"}
+                </span>
+              </span>
+            </Button>
+          </div>
         </div>
 
         {!narrow && (

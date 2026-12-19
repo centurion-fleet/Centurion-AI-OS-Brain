@@ -76,6 +76,24 @@ export const api = {
     fetchJSON<SessionLatestDescendantResponse>(
       `/api/sessions/${encodeURIComponent(id)}/latest-descendant`,
     ),
+  // Synthesise speech for the given text using the Brain's TTS settings
+  // (provider + named voice alias) and return the audio bytes.  The
+  // dashboard chat's "play voice" button feeds it the last reply.
+  speakText: async (text: string): Promise<Blob> => {
+    const headers = new Headers({ "Content-Type": "application/json" });
+    const token = window.__CENTURION_SESSION_TOKEN__;
+    if (token) setSessionHeader(headers, token);
+    const res = await fetch(`${BASE}/api/tts`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ text }),
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => res.statusText);
+      throw new Error(`${res.status}: ${detail}`);
+    }
+    return res.blob();
+  },
   deleteSession: (id: string) =>
     fetchJSON<{ ok: boolean }>(`/api/sessions/${encodeURIComponent(id)}`, {
       method: "DELETE",

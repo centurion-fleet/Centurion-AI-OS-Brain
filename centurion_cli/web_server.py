@@ -15,6 +15,7 @@ import importlib.util
 import json
 import logging
 import os
+import re
 import secrets
 import stat
 import subprocess
@@ -776,6 +777,70 @@ async def update_centurion():
         "pid": proc.pid,
         "name": "centurion-update",
     }
+
+
+@app.post("/api/tts")
+async def speak_text(request: Request):
+    """Synthesise speech for the dashboard chat's "play voice" button.
+
+    Takes the last assistant reply as text, runs it through the configured
+    TTS provider (``tts:`` in config.yaml — including the named voice
+    aliases) and returns the audio bytes so the browser can play them
+    directly.  Nothing is left on disk: the temporary file the tool writes
+    is deleted after it has been read back.
+    """
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    raw_text = str((body or {}).get("text") or "").strip()
+    if not raw_text:
+        raise HTTPException(status_code=400, detail="text is required")
+
+    # Same cleanup the gateways' prepare_tts_text does: strip markdown
+    # emphasis/links/headers so the voice doesn't read asterisks aloud.
+    speech = re.sub(r"[*_`#\[\]()]", "", raw_text)[:4000].strip()
+    if not speech:
+        raise HTTPException(status_code=400, detail="text is empty after markdown cleanup")
+
+    def _synthesise() -> str:
+        from tools.tts_tool import text_to_speech_tool
+        return text_to_speech_tool(speech)
+
+    try:
+        result_str = await asyncio.to_thread(_synthesise)
+    except Exception as exc:
+        _log.exception("dashboard TTS synthesis failed")
+        raise HTTPException(status_code=500, detail=f"TTS failed: {exc}")
+
+    try:
+        result = json.loads(result_str)
+    except Exception:
+        raise HTTPException(status_code=500, detail="TTS returned an unreadable result")
+
+    if not result.get("success"):
+        raise HTTPException(
+            status_code=500,
+            detail=str(result.get("error") or "TTS failed"),
+        )
+
+    file_path = result.get("file_path")
+    if not file_path:
+        raise HTTPException(status_code=500, detail="TTS produced no file")
+
+    try:
+        audio = Path(file_path).read_bytes()
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"TTS audio file unreadable: {exc}")
+
+    # The temp file only exists to carry the bytes for this request.
+    try:
+        Path(file_path).unlink()
+    except OSError:
+        pass
+
+    media_type = "audio/ogg" if str(file_path).endswith(".ogg") else "audio/mpeg"
+    return Response(content=audio, media_type=media_type)
 
 
 @app.get("/api/actions/{name}/status")
