@@ -1276,7 +1276,9 @@ DEFAULT_CONFIG = {
             # Full list: https://learn.microsoft.com/azure/ai-services/speech-service/language-support
         },
         "elevenlabs": {
-            "voice_id": "pNInz6obpgDQGcFmaJgB",  # Adam
+            # Named voices: "jarvis" (male, default) | "friday" (female) — see
+            # ELEVENLABS_VOICE_ALIASES in tools/tts_tool.py. A raw voice ID also works.
+            "voice_id": "jarvis",
             "model_id": "eleven_multilingual_v2",
         },
         "openai": {

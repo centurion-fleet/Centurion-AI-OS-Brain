@@ -284,6 +284,11 @@ _SCHEMA_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "description": "Text-to-speech provider",
         "options": ["edge", "elevenlabs", "openai", "neutts"],
     },
+    "tts.elevenlabs.voice_id": {
+        "type": "select",
+        "description": "ElevenLabs voice — jarvis (male, default) or friday (female)",
+        "options": ["jarvis", "friday"],
+    },
     "stt.provider": {
         "type": "select",
         "description": "Speech-to-text provider",

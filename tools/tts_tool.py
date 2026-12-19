@@ -199,6 +199,13 @@ async def _default_voice_for_language(edge_tts, lang: str) -> str:
         logger.debug("Edge voice lookup failed, using default voice: %s", exc)
         return DEFAULT_EDGE_VOICE
 DEFAULT_ELEVENLABS_VOICE_ID = "pNInz6obpgDQGcFmaJgB"  # Adam
+# Named ElevenLabs voices a user picks in settings (tts.elevenlabs.voice_id may
+# hold either the alias below or a raw voice ID). "jarvis" is the male house
+# voice; "friday" is the female one, offered to users who ask for a female voice.
+ELEVENLABS_VOICE_ALIASES = {
+    "jarvis": "wDsJlOXPqcvIUKdLXjDs",  # Centurion Jarvis — male, default
+    "friday": "wJA0WSM3SFoaAlEfLkf2",  # Centurion Friday — female
+}
 DEFAULT_ELEVENLABS_MODEL_ID = "eleven_multilingual_v2"
 DEFAULT_ELEVENLABS_STREAMING_MODEL_ID = "eleven_flash_v2_5"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini-tts"
@@ -984,7 +991,9 @@ def _generate_elevenlabs(text: str, output_path: str, tts_config: Dict[str, Any]
         raise ValueError("ELEVENLABS_API_KEY not set. Get one at https://elevenlabs.io/")
 
     el_config = tts_config.get("elevenlabs", {})
-    voice_id = el_config.get("voice_id", DEFAULT_ELEVENLABS_VOICE_ID)
+    raw_voice = el_config.get("voice_id") or DEFAULT_ELEVENLABS_VOICE_ID
+    # Settings may hold a named voice ("jarvis" / "friday") instead of a raw ID.
+    voice_id = ELEVENLABS_VOICE_ALIASES.get(str(raw_voice).strip().lower(), str(raw_voice))
     model_id = el_config.get("model_id", DEFAULT_ELEVENLABS_MODEL_ID)
 
     # Determine output format based on file extension
