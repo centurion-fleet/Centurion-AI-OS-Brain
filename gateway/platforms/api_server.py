@@ -493,7 +493,12 @@ if AIOHTTP_AVAILABLE:
         origin = request.headers.get("Origin", "")
         cors_headers = None
         if adapter is not None:
-            if not adapter._origin_allowed(origin):
+            own_origin = ""
+            try:
+                own_origin = adapter._brain_origin(request)
+            except Exception:
+                own_origin = ""
+            if not adapter._origin_allowed(origin, own_origin):
                 return web.Response(status=403)
             cors_headers = adapter._cors_headers_for_origin(origin)
 
@@ -841,9 +846,20 @@ class APIServerAdapter(BasePlatformAdapter):
         headers["Access-Control-Max-Age"] = "600"
         return headers
 
-    def _origin_allowed(self, origin: str) -> bool:
-        """Allow non-browser clients and explicitly configured browser origins."""
+    def _origin_allowed(self, origin: str, own_origin: str = "") -> bool:
+        """Allow non-browser clients and explicitly configured browser origins.
+
+        A Brain that serves its own page must accept that page. Before this,
+        any request carrying a browser ``Origin`` was refused unless CORS was
+        configured — so the desk, which is same-origin and configured nothing,
+        could not claim itself, sign in, or send a message. Same-origin is not
+        a CORS decision at all: the browser only lets the page talk to the
+        address it came from, and the address it came from is the one it says.
+        """
         if not origin:
+            return True
+
+        if own_origin and origin.strip().rstrip("/") == own_origin.strip().rstrip("/"):
             return True
 
         if not self._cors_origins:
@@ -1366,6 +1382,73 @@ class APIServerAdapter(BasePlatformAdapter):
             "updated_at": runtime.get("updated_at"),
             "pid": os.getpid(),
         })
+
+    async def _handle_audio_speech(self, request: "web.Request") -> "web.Response":
+        """POST /v1/audio/speech — speak text in the Brain's own voice.
+
+        Same provider and voice alias as the Brain's voice notes (``tts:``
+        in config.yaml — today ElevenLabs, voice titus). The portal chat
+        calls this for its LISTEN control so the read-aloud is the
+        Centurion's voice rather than the browser's robotic one.
+        """
+        auth_err = self._check_auth(request)
+        if auth_err:
+            return auth_err
+
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        raw_input = (body or {}).get("input") or (body or {}).get("text") or ""
+        text = str(raw_input).strip()
+        if not text:
+            return web.json_response(
+                {"error": {"message": "input is required", "type": "invalid_request_error"}},
+                status=400,
+            )
+
+        # Same markdown cleanup the gateways apply before speaking.
+        speech = re.sub(r"[*_`#\[\]()]", "", text)[:4000].strip()
+        if not speech:
+            return web.json_response(
+                {"error": {"message": "input is empty after cleanup"}}, status=400
+            )
+
+        def _synthesise() -> str:
+            from tools.tts_tool import text_to_speech_tool
+            return text_to_speech_tool(speech)
+
+        try:
+            result_str = await asyncio.to_thread(_synthesise)
+            result = json.loads(result_str)
+        except Exception as exc:
+            logger.exception("api_server TTS synthesis failed")
+            return web.json_response(
+                {"error": {"message": f"TTS failed: {exc}"}}, status=500
+            )
+
+        if not result.get("success"):
+            return web.json_response(
+                {"error": {"message": str(result.get("error") or "TTS failed")}}, status=500
+            )
+        file_path = result.get("file_path")
+        if not file_path:
+            return web.json_response({"error": {"message": "TTS produced no file"}}, status=500)
+        try:
+            audio = Path(file_path).read_bytes()
+        except OSError as exc:
+            return web.json_response(
+                {"error": {"message": f"TTS audio unreadable: {exc}"}}, status=500
+            )
+        try:
+            Path(file_path).unlink()
+        except OSError:
+            pass
+
+        return web.Response(
+            body=audio,
+            content_type="audio/ogg" if str(file_path).endswith(".ogg") else "audio/mpeg",
+        )
 
     async def _handle_models(self, request: "web.Request") -> "web.Response":
         """GET /v1/models — return centurion-os as an available model."""
@@ -1958,7 +2041,19 @@ class APIServerAdapter(BasePlatformAdapter):
                 return web.json_response(_openai_error("Not found"), status=404)
 
         headers = {"Cache-Control": "no-cache"}
-        return web.FileResponse(target, headers=headers)
+        response = web.FileResponse(target, headers=headers)
+        if target.suffix.lower() in (".html", ""):
+            # A page is not an API response. The global policy is default-src
+            # 'none', which is right for JSON and fatal for the desk: it blocks
+            # the page's own stylesheet and script, so every step renders at
+            # once and no ceremony can run. The client is same-origin and loads
+            # nothing from anywhere, so 'self' is the whole allowance.
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'none'; style-src 'self'; script-src 'self'; "
+                "connect-src 'self'; img-src 'self' data:; font-src 'self'; "
+                "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+            )
+        return response
 
     async def _handle_chat_completions(self, request: "web.Request") -> "web.Response":
         """POST /v1/chat/completions — OpenAI Chat Completions format."""
@@ -4374,6 +4469,7 @@ class APIServerAdapter(BasePlatformAdapter):
             self._app.router.add_get("/desk", self._handle_desk_static)
             self._app.router.add_get("/desk/{path:.*}", self._handle_desk_static)
             self._app.router.add_post("/v1/chat/completions", self._handle_chat_completions)
+            self._app.router.add_post("/v1/audio/speech", self._handle_audio_speech)
             self._app.router.add_post("/v1/responses", self._handle_responses)
             self._app.router.add_get("/v1/responses/{response_id}", self._handle_get_response)
             self._app.router.add_delete("/v1/responses/{response_id}", self._handle_delete_response)
