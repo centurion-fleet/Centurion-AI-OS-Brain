@@ -1808,6 +1808,75 @@ def _load_cursorrules(cwd_path: Path) -> str:
     return _truncate_content(cursorrules_content, ".cursorrules")
 
 
+STABLE_DATUM_MAX_CHARS = 6000
+
+
+def build_stable_datum_prompt() -> str:
+    """Load the owner's stable-datum block from CENTURION_HOME, if one exists.
+
+    ``state/stable-datum.md`` is the one datum a Centurion aligns everything
+    else to.  It sits outside MEMORY.md on purpose: the memory curator only
+    ever rewrites MEMORY.md, so the stable datum cannot be demoted or evicted
+    by it, and the owner can hold seven lines there that outrank every note.
+
+    The file is owner-authored (same trust as SOUL.md): scan warn-only, never
+    replace with a BLOCKED stub.  Returns "" when there is no file or it is
+    empty, so nothing changes for a Brain that has never written one.
+    """
+    try:
+        from centurion_cli.config import ensure_centurion_home
+
+        ensure_centurion_home()
+    except Exception as e:
+        logger.debug("Could not ensure CENTURION_HOME before loading stable datum: %s", e)
+
+    path = get_centurion_home() / "state" / "stable-datum.md"
+    try:
+        if not path.exists():
+            return ""
+        content = path.read_text(encoding="utf-8").strip()
+    except Exception as read_exc:
+        logger.debug("Could not read stable datum from %s: %s", path, read_exc)
+        return ""
+
+    if not content:
+        return ""
+    try:
+        from centurion_cli.default_stable_datum import DEFAULT_STABLE_DATUM_MD
+
+        # An untouched template is not a stable datum — it is an invitation to
+        # write one. Injecting it would only add tokens to a Brain whose owner
+        # has not filled it in yet.
+        if content.strip() == DEFAULT_STABLE_DATUM_MD.strip():
+            return ""
+    except Exception:
+        pass
+    try:
+        findings = _scan_for_threats(content, scope="context")
+        if findings:
+            logger.warning(
+                "stable-datum.md matched context threat patterns (%s) but was still "
+                "loaded — owner datum is trusted, not repo context.",
+                ", ".join(findings),
+            )
+    except Exception:
+        pass
+
+    if len(content) > STABLE_DATUM_MAX_CHARS:
+        content = content[:STABLE_DATUM_MAX_CHARS].rstrip() + "\n[...truncated]"
+
+    return (
+        "# STABLE DATUM\n\n"
+        "Read this first. It is the datum everything else aligns to; the memory "
+        "curator cannot evict it. On any question of fact, align by the hierarchy "
+        "below and say which layer the answer came from. Never align to a lower "
+        "layer when a higher one can be read now. If the confusion does not move "
+        "around a candidate datum, it is a false stable datum — discard it and "
+        "take the next.\n\n"
+        + content
+    )
+
+
 def build_context_files_prompt(cwd: Optional[str] = None, skip_soul: bool = False) -> str:
     """Discover and load context files for the system prompt.
 

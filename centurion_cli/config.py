@@ -555,6 +555,31 @@ def _ensure_default_soul_md(home: Path) -> None:
     _secure_file(soul_path)
 
 
+def _ensure_default_stable_datum_md(home: Path) -> None:
+    """Seed ``state/stable-datum.md`` if the owner has not written one yet.
+
+    The stable datum sits beside MEMORY.md but outside it: the memory curator
+    only ever rewrites MEMORY.md, so this file cannot be demoted or evicted.
+    While it is still the untouched template it is not injected into the prompt.
+    """
+    state_dir = home / "state"
+    try:
+        state_dir.mkdir(parents=True, exist_ok=True)
+        _secure_dir(state_dir)
+    except Exception:
+        return
+    datum_path = state_dir / "stable-datum.md"
+    if datum_path.exists():
+        return
+    try:
+        from centurion_cli.default_stable_datum import DEFAULT_STABLE_DATUM_MD
+
+        datum_path.write_text(DEFAULT_STABLE_DATUM_MD, encoding="utf-8")
+        _secure_file(datum_path)
+    except Exception:
+        pass
+
+
 def ensure_centurion_home():
     """Ensure ~/.centurion directory structure exists with secure permissions.
 
@@ -580,6 +605,7 @@ def ensure_centurion_home():
             d.mkdir(parents=True, exist_ok=True)
             _secure_dir(d)
         _ensure_default_soul_md(home)
+        _ensure_default_stable_datum_md(home)
 
 
 def _ensure_centurion_home_managed(home: Path):
@@ -602,6 +628,7 @@ def _ensure_centurion_home_managed(home: Path):
     (home / "logs" / "curator").mkdir(parents=True, exist_ok=True)
     # Inside umask(0o007) scope — SOUL.md will be created as 0660
     _ensure_default_soul_md(home)
+    _ensure_default_stable_datum_md(home)
 
 
 # =============================================================================

@@ -343,6 +343,16 @@ def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None) 
     # ── Context tier (cwd-dependent, may change between sessions) ─
     context_parts: List[str] = []
 
+    # Stable datum (owner-authored, ~/.centurion/state/stable-datum.md) — the
+    # one datum everything else aligns to. Loaded ahead of project context so
+    # it is read first, and outside MEMORY.md so the curator cannot evict it.
+    try:
+        _stable_datum = _r.build_stable_datum_prompt()
+    except Exception:
+        _stable_datum = ""
+    if _stable_datum:
+        context_parts.append(_stable_datum)
+
     # Note: ephemeral_system_prompt is NOT included here. It's injected at
     # API-call time only so it stays out of the cached/stored system prompt.
     if system_message is not None:
