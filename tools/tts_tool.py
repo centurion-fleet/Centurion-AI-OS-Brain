@@ -361,6 +361,36 @@ def _get_provider(tts_config: Dict[str, Any]) -> str:
     return (tts_config.get("provider") or DEFAULT_PROVIDER).lower().strip()
 
 
+# Which config key holds the voice for each provider, for a per-call override.
+_VOICE_SETTING_KEY = {
+    "elevenlabs": "voice_id",
+    "openai": "voice",
+    "edge": "voice",
+    "neutts": "voice",
+    "xai": "voice_id",
+    "minimax": "voice_id",
+    "mistral": "voice_id",
+    "gemini": "voice",
+}
+
+
+def _apply_voice_override(tts_config: Dict[str, Any], provider: str, voice: str) -> None:
+    """Set the provider's voice for THIS call only (never written to disk).
+
+    A named alias ("titus", "friday") is accepted for elevenlabs and resolved by
+    the same alias table the config path uses; anything else is passed through
+    as a raw provider voice ID or name.
+    """
+    key = _VOICE_SETTING_KEY.get(provider)
+    if not key:
+        return
+    section = tts_config.get(provider)
+    if not isinstance(section, dict):
+        section = {}
+        tts_config[provider] = section
+    section[key] = voice
+
+
 # ===========================================================================
 # Custom command providers (type: command under tts.providers.<name>)
 # ===========================================================================
@@ -1882,12 +1912,18 @@ def _generate_kittentts(text: str, output_path: str, tts_config: Dict[str, Any])
 def text_to_speech_tool(
     text: str,
     output_path: Optional[str] = None,
+    voice: Optional[str] = None,
 ) -> str:
     """
     Convert text to speech audio.
 
     Reads provider/voice config from ~/.centurion/config.yaml (tts: section).
     The model sends text; the user configures voice and provider.
+
+    ``voice`` is an optional per-call override — a named voice from
+    ELEVENLABS_VOICE_ALIASES ("titus", "friday") or a raw provider voice ID/name.
+    It applies to this call only; the config file is not rewritten. Used by the
+    API server's /v1/audio/speech so a chat can let the listener pick a voice.
 
     On messaging platforms, the returned MEDIA:<path> tag is intercepted
     by the send pipeline and delivered as a native voice message.
@@ -1905,6 +1941,9 @@ def text_to_speech_tool(
 
     tts_config = _load_tts_config()
     provider = _get_provider(tts_config)
+
+    if voice and str(voice).strip():
+        _apply_voice_override(tts_config, provider, str(voice).strip())
 
     # User-declared command provider (type: command under tts.providers.<name>)
     # resolves BEFORE the built-in dispatch. Built-in names short-circuit here

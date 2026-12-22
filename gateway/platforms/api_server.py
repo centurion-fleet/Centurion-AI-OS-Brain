@@ -1414,9 +1414,17 @@ class APIServerAdapter(BasePlatformAdapter):
                 {"error": {"message": "input is empty after cleanup"}}, status=400
             )
 
+        # Optional per-request voice: a named voice ("titus", "friday") or a raw
+        # provider voice ID. Anything outside [A-Za-z0-9_-] is refused — the value
+        # ends up in a provider API call, never in a path or a command.
+        raw_voice = (body or {}).get("voice")
+        voice = None
+        if isinstance(raw_voice, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", raw_voice.strip()):
+            voice = raw_voice.strip()
+
         def _synthesise() -> str:
             from tools.tts_tool import text_to_speech_tool
-            return text_to_speech_tool(speech)
+            return text_to_speech_tool(speech, voice=voice)
 
         try:
             result_str = await asyncio.to_thread(_synthesise)
