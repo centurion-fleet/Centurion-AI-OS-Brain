@@ -1,0 +1,14 @@
+{
+  "name": "projects",
+  "label": "Projects",
+  "description": "Shared projects — collaborate across Centurion profiles with Kanban boards",
+  "icon": "FolderKanban",
+  "version": "1.0.0",
+  "tab": {
+    "path": "/projects",
+    "position": "before:kanban"
+  },
+  "entry": "dist/index.js",
+  "css": "dist/style.css",
+  "api": "plugin_api.py"
+}

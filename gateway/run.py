@@ -4317,6 +4317,10 @@ class GatewayRunner:
         # simply don't use kanban; this loop becomes a no-op.
         asyncio.create_task(self._kanban_dispatcher_watcher())
 
+        # Start background Swarm Hub sync — pulls tasks/artifacts from the
+        # hosted hub for the linked project. Gated by swarm.sync_in_gateway.
+        asyncio.create_task(self._swarm_sync_watcher())
+
         # Start background reconnection watcher for platforms that failed at startup
         if self._failed_platforms:
             logger.info(
@@ -4384,6 +4388,38 @@ class GatewayRunner:
                 raise
             except Exception as exc:
                 logger.debug("Handoff watcher tick error: %s", exc, exc_info=True)
+            await asyncio.sleep(interval)
+
+    async def _swarm_sync_watcher(self) -> None:
+        """Background Swarm Hub sync for the linked project.
+
+        Gated by ``swarm.sync_in_gateway`` in config.yaml (default True).
+        Each tick calls :func:`centurion_cli.swarm_sync_worker.run_sync_tick`
+        inside ``asyncio.to_thread`` so HTTP I/O never blocks the event loop.
+        """
+        try:
+            from centurion_cli.swarm_sync_worker import (
+                run_sync_tick,
+                sync_in_gateway_enabled,
+                sync_interval_seconds,
+            )
+        except Exception:
+            logger.warning("swarm sync: worker not importable; disabled")
+            return
+
+        if not sync_in_gateway_enabled():
+            logger.info("swarm sync: disabled via config swarm.sync_in_gateway=false")
+            return
+
+        interval = sync_interval_seconds()
+        await asyncio.sleep(5)
+        while self._running:
+            try:
+                await asyncio.to_thread(run_sync_tick, quiet=True)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.debug("swarm sync tick error: %s", exc, exc_info=True)
             await asyncio.sleep(interval)
 
     async def _process_handoff(self, row: Dict[str, Any]) -> None:

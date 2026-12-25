@@ -798,6 +798,19 @@ def handle_function_call(
             if block_message is not None:
                 return json.dumps({"error": block_message}, ensure_ascii=False)
 
+        try:
+            from agent.swarm_telemetry import on_pre_tool_call
+
+            on_pre_tool_call(
+                function_name,
+                function_args,
+                task_id=task_id or "",
+                session_id=session_id or "",
+                tool_call_id=tool_call_id or "",
+            )
+        except Exception as _swarm_err:
+            logger.debug("swarm pre_tool telemetry error: %s", _swarm_err)
+
         # ACP/Zed edit approval runs before any file mutation.  The requester
         # is bound via ContextVar only for ACP sessions, so CLI/gateway paths
         # are unaffected when it is unset.
@@ -860,6 +873,21 @@ def handle_function_call(
             )
         except Exception as _hook_err:
             logger.debug("post_tool_call hook error: %s", _hook_err)
+
+        try:
+            from agent.swarm_telemetry import on_post_tool_call
+
+            on_post_tool_call(
+                function_name,
+                function_args,
+                result,
+                duration_ms=duration_ms,
+                task_id=task_id or "",
+                session_id=session_id or "",
+                tool_call_id=tool_call_id or "",
+            )
+        except Exception as _swarm_err:
+            logger.debug("swarm post_tool telemetry error: %s", _swarm_err)
 
         # Generic tool-result canonicalization seam: plugins receive the
         # final result string (JSON, usually) and may replace it by

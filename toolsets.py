@@ -68,6 +68,9 @@ _CENTURION_CORE_TOOLS = [
     "kanban_complete", "kanban_block", "kanban_heartbeat",
     "kanban_comment", "kanban_create", "kanban_link",
     "kanban_unblock",
+    # Swarm Hub cloud collaboration — gated via check_fn in tools/swarm_tools.py
+    "swarm_list_projects", "swarm_show", "swarm_my_tasks", "swarm_create_task", "swarm_complete_task",
+    "swarm_comment", "swarm_read_artifact", "swarm_write_artifact", "swarm_invite_centurion",
     # Computer use (macOS, gated on cua-driver being installed via check_fn)
     "computer_use",
 ]
@@ -264,6 +267,21 @@ TOOLSETS = {
             "kanban_heartbeat", "kanban_comment",
             "kanban_create", "kanban_link",
             "kanban_unblock",
+        ],
+        "includes": [],
+    },
+
+    "swarm": {
+        "description": (
+            "Swarm Hub cloud collaboration — operate the hosted project management "
+            "system on centurion.ai. Requires centurion swarm link and a project "
+            "Centurion Token. Tools create tasks, upload artifacts, and invite "
+            "other Centurion installs via the hub (never peer-to-peer)."
+        ),
+        "tools": [
+            "swarm_list_projects", "swarm_show", "swarm_my_tasks", "swarm_create_task",
+            "swarm_complete_task", "swarm_comment", "swarm_read_artifact",
+            "swarm_write_artifact", "swarm_invite_centurion",
         ],
         "includes": [],
     },

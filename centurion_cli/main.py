@@ -6199,6 +6199,20 @@ def cmd_kanban(args):
     return kanban_command(args)
 
 
+def cmd_project(args):
+    """Shared projects across Centurion profiles."""
+    from centurion_cli.projects import project_command
+
+    return project_command(args)
+
+
+def cmd_swarm(args):
+    """Swarm Hub — cloud collaboration via Centurion Website."""
+    from centurion_cli.swarm import swarm_command
+
+    return swarm_command(args)
+
+
 def cmd_fleet(args):
     """Fleet registry, health, policies, and deployment."""
     from centurion_cli.fleet import fleet_command
@@ -12008,6 +12022,22 @@ def main():
 
     kanban_parser = _build_kanban_parser(subparsers)
     kanban_parser.set_defaults(func=cmd_kanban)
+
+    # =========================================================================
+    # project command — shared projects across profiles
+    # =========================================================================
+    from centurion_cli.projects import build_parser as _build_project_parser
+
+    project_parser = _build_project_parser(subparsers)
+    project_parser.set_defaults(func=cmd_project)
+
+    # =========================================================================
+    # swarm command — Swarm Hub cloud collaboration
+    # =========================================================================
+    from centurion_cli.swarm import build_parser as _build_swarm_parser
+
+    swarm_parser = _build_swarm_parser(subparsers)
+    swarm_parser.set_defaults(func=cmd_swarm)
 
     # =========================================================================
     # fleet command — registry, health, policies, deploy

@@ -4199,6 +4199,14 @@ def run_conversation(
             last_reasoning = msg["reasoning"]
             break
 
+    if last_reasoning:
+        try:
+            from agent.swarm_telemetry import on_reasoning
+
+            on_reasoning(last_reasoning)
+        except Exception as exc:
+            logger.debug("swarm reasoning telemetry error: %s", exc)
+
     # Build result with interrupt info if applicable
     result = {
         "final_response": final_response,

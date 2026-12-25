@@ -1654,6 +1654,16 @@ DEFAULT_CONFIG = {
         "dispatch_stale_timeout_seconds": 14400,
     },
 
+    # Swarm Hub — cloud collaboration via Centurion Website (AI-only operator).
+    "swarm": {
+        "portal_url": "https://centurion.ai",
+        "sync_interval_seconds": 120,
+        "sync_in_gateway": True,
+        "publish_thoughts": False,
+        "feed_verbosity": "tools",
+        "centurion_id": "",
+    },
+
     # execute_code settings — controls the tool used for programmatic tool calls.
     "code_execution": {
         # Execution mode:
