@@ -1412,10 +1412,11 @@ def resolve_provider(
 
     Priority (when requested="auto" or None):
     1. active_provider in auth.json with valid credentials
-    2. Explicit CLI api_key/base_url -> "openrouter"
-    3. OPENAI_API_KEY or OPENROUTER_API_KEY env vars -> "openrouter"
-    4. Provider-specific API keys (GLM, Kimi, MiniMax) -> that provider
-    5. Fallback: "openrouter"
+    2. Explicit CLI api_key/base_url -> "custom"
+    3. model.provider explicitly set to "openrouter" in config.yaml (deprecated)
+    4. Provider-specific API keys (GLM, Kimi, MiniMax, DeepSeek, etc.)
+    5. AWS Bedrock via boto3 credential chain
+    6. Raises AuthError if nothing matches
     """
     normalized = (requested or "auto").strip().lower()
 
@@ -1495,9 +1496,9 @@ def resolve_provider(
             msg += " Check 'centurion model' for available providers, or run 'centurion doctor' to diagnose config issues."
         raise AuthError(msg, code="invalid_provider")
 
-    # Explicit one-off CLI creds always mean openrouter/custom
+    # Explicit one-off CLI creds route through the custom endpoint path.
     if explicit_api_key or explicit_base_url:
-        return "openrouter"
+        return "custom"
 
     # Check auth store for an active OAuth provider
     try:
@@ -1515,8 +1516,17 @@ def resolve_provider(
     except Exception as e:
         logger.debug("Could not detect active auth provider: %s", e)
 
-    if has_usable_secret(os.getenv("OPENAI_API_KEY")) or has_usable_secret(os.getenv("OPENROUTER_API_KEY")):
-        return "openrouter"
+    # Deprecated OpenRouter — only when explicitly configured in config.yaml.
+    try:
+        from centurion_cli.config import load_config
+
+        model_cfg = load_config().get("model")
+        if isinstance(model_cfg, dict):
+            explicit_provider = str(model_cfg.get("provider") or "").strip().lower()
+            if explicit_provider == "openrouter":
+                return "openrouter"
+    except Exception:
+        pass
 
     # Auto-detect API-key providers by checking their env vars
     for pid, pconfig in PROVIDER_REGISTRY.items():
@@ -1544,9 +1554,9 @@ def resolve_provider(
         pass  # boto3 not installed — skip Bedrock auto-detection
 
     raise AuthError(
-        "No inference provider configured. Run 'centurion model' to choose a "
-        "provider and model, or set an API key (OPENROUTER_API_KEY, "
-        "OPENAI_API_KEY, etc.) in ~/.centurion/.env.",
+        "No inference provider configured. Run 'centurion setup' or "
+        "'centurion model' to choose a provider and model, or set a "
+        "provider API key in ~/.centurion/.env.",
         code="no_provider_configured",
     )
 

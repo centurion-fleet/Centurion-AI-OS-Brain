@@ -667,6 +667,32 @@ def run_doctor(args):
                 if catalog_provider is not None:
                     provider_ids_to_accept.add(catalog_provider)
 
+            if provider == "openrouter":
+                check_warn(
+                    "OpenRouter is deprecated",
+                    "(no longer offered to new users)",
+                )
+                issues.append(
+                    "model.provider is 'openrouter' (deprecated). "
+                    "Run 'centurion setup model --recommended' or 'centurion model' "
+                    "to migrate to DeepSeek/Grok/Claude/Gemini."
+                )
+            else:
+                try:
+                    from centurion_cli.config import get_env_value as _get_env_value
+
+                    if str(_get_env_value("OPENROUTER_API_KEY") or "").strip():
+                        check_warn(
+                            "OPENROUTER_API_KEY is set but OpenRouter is deprecated",
+                            "(key is ignored unless model.provider is openrouter)",
+                        )
+                        issues.append(
+                            "Remove OPENROUTER_API_KEY from ~/.centurion/.env and configure "
+                            "a direct provider via 'centurion setup model --recommended'."
+                        )
+                except Exception:
+                    pass
+
             if provider and provider != "auto":
                 if catalog_provider is None or (
                     known_providers
@@ -1477,8 +1503,8 @@ def run_doctor(args):
         key = os.getenv("OPENROUTER_API_KEY")
         if not key:
             return _ConnectivityResult(
-                "OpenRouter API",
-                [(color("⚠", Colors.YELLOW), "OpenRouter API",
+                "OpenRouter API (deprecated)",
+                [(color("⚠", Colors.YELLOW), "OpenRouter API (deprecated)",
                   color("(not configured)", Colors.DIM))],
                 [],
             )

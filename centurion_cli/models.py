@@ -992,18 +992,34 @@ except Exception:
     pass
 
 
+_HIDDEN_PICKER_PROVIDERS = frozenset({"openrouter"})
+_PINNED_PICKER_ORDER = ("deepseek", "xai", "xai-oauth", "anthropic", "gemini")
+
+
 def get_picker_providers(*, billing_enabled: bool | None = None) -> list[ProviderEntry]:
     """Return providers shown in ``centurion model`` / setup wizard.
 
-    Hides the subscription portal provider until ``billing.enabled`` is true.
+    Hides deprecated/unfinished providers (OpenRouter, Nous subscription portal).
+    Recommended BYOK providers are pinned to the top of the list.
     """
     if billing_enabled is None:
         from centurion_cli.billing import is_billing_enabled
 
         billing_enabled = is_billing_enabled()
-    if billing_enabled:
-        return list(CANONICAL_PROVIDERS)
-    return [p for p in CANONICAL_PROVIDERS if p.slug != "nous"]
+    hidden = set(_HIDDEN_PICKER_PROVIDERS)
+    if not billing_enabled:
+        hidden.add("nous")
+    visible = [p for p in CANONICAL_PROVIDERS if p.slug not in hidden]
+    pinned: list[ProviderEntry] = []
+    pinned_slugs: set[str] = set()
+    for slug in _PINNED_PICKER_ORDER:
+        for entry in visible:
+            if entry.slug == slug:
+                pinned.append(entry)
+                pinned_slugs.add(slug)
+                break
+    rest = [p for p in visible if p.slug not in pinned_slugs]
+    return pinned + rest
 
 
 # Derived dicts — used throughout the codebase
@@ -1953,18 +1969,18 @@ def normalize_provider(provider: Optional[str]) -> str:
     ``centurion_cli.auth.resolve_provider()`` to resolve it to a concrete
     provider based on credentials and environment.
     """
-    normalized = (provider or "openrouter").strip().lower()
+    normalized = (provider or "auto").strip().lower()
     return _PROVIDER_ALIASES.get(normalized, normalized)
 
 
 def provider_label(provider: Optional[str]) -> str:
     """Return a human-friendly label for a provider id or alias."""
-    original = (provider or "openrouter").strip()
+    original = (provider or "auto").strip()
     normalized = original.lower()
     if normalized == "auto":
         return "Auto"
     normalized = normalize_provider(normalized)
-    return _PROVIDER_LABELS.get(normalized, original or "OpenRouter")
+    return _PROVIDER_LABELS.get(normalized, original or "Auto")
 
 
 # Models that support OpenAI Priority Processing (service_tier="priority").

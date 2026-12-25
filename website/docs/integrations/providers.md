@@ -6,7 +6,11 @@ sidebar_position: 1
 
 # AI Providers
 
-This page covers setting up inference providers for Centurion AI OS — from cloud APIs like OpenRouter and Anthropic, to self-hosted endpoints like Ollama and vLLM, to advanced routing and fallback configurations. You need at least one provider configured to use Centurion.
+This page covers setting up inference providers for Centurion AI OS — from cloud APIs like DeepSeek, Grok, and Anthropic, to self-hosted endpoints like Ollama and vLLM, to advanced routing and fallback configurations. You need at least one provider configured to use Centurion.
+
+:::tip Recommended setup for new installs
+Run `centurion setup model --recommended` to configure **DeepSeek** as primary with **Grok**, **Claude**, and **Gemini** fallbacks. Or use `centurion model` to pick any provider manually.
+:::
 
 ## Inference Providers
 
@@ -14,12 +18,11 @@ You need at least one way to connect to an LLM. Use `centurion model` to switch 
 
 | Provider | Setup |
 |----------|-------|
-| **Centurion Portal** | `centurion model` (OAuth, subscription-based) |
-| **OpenAI Codex** | `centurion model` (ChatGPT OAuth, uses Codex models) |
-| **GitHub Copilot** | `centurion model` (OAuth device code flow, `COPILOT_GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token`) |
-| **GitHub Copilot ACP** | `centurion model` (spawns local `copilot --acp --stdio`) |
+| **DeepSeek** (recommended) | `centurion setup model --recommended` or `DEEPSEEK_API_KEY` in `~/.centurion/.env` |
+| **xAI (Grok) — Responses API** | `XAI_API_KEY` in `~/.centurion/.env` (provider: `xai`) |
+| **xAI Grok OAuth (SuperGrok)** | `centurion model` → "xAI Grok OAuth (SuperGrok / Premium+)" — browser login, no API key. See [guide](../guides/xai-grok-oauth.md) |
 | **Anthropic** | `centurion model` (Claude Max + extra usage credits via OAuth; also supports Anthropic API key or manual setup-token — see note below) |
-| **OpenRouter** | `OPENROUTER_API_KEY` in `~/.centurion/.env` |
+| **Google / Gemini** | `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) in `~/.centurion/.env` (provider: `gemini`) |
 | **NovitaAI** | `NOVITA_API_KEY` in `~/.centurion/.env` (provider: `novita`, 200+ models, Model API, Agent Sandbox, GPU Cloud) |
 | **AI Gateway** | `AI_GATEWAY_API_KEY` in `~/.centurion/.env` (provider: `ai-gateway`) |
 | **z.ai / GLM** | `GLM_API_KEY` in `~/.centurion/.env` (provider: `zai`) |
@@ -29,8 +32,6 @@ You need at least one way to connect to an LLM. Use `centurion model` to switch 
 | **GMI Cloud** | `GMI_API_KEY` in `~/.centurion/.env` (provider: `gmi`; aliases: `gmi-cloud`, `gmicloud`) |
 | **MiniMax** | `MINIMAX_API_KEY` in `~/.centurion/.env` (provider: `minimax`) |
 | **MiniMax China** | `MINIMAX_CN_API_KEY` in `~/.centurion/.env` (provider: `minimax-cn`) |
-| **xAI (Grok) — Responses API** | `XAI_API_KEY` in `~/.centurion/.env` (provider: `xai`) |
-| **xAI Grok OAuth (SuperGrok)** | `centurion model` → "xAI Grok OAuth (SuperGrok / Premium+)" — browser login, no API key. See [guide](../guides/xai-grok-oauth.md) |
 | **Qwen Cloud (Alibaba DashScope)** | `DASHSCOPE_API_KEY` in `~/.centurion/.env` (provider: `alibaba`) |
 | **Alibaba Cloud (Coding Plan)** | `DASHSCOPE_API_KEY` (provider: `alibaba-coding-plan`, alias: `alibaba_coding`) — separate billing SKU, different endpoint |
 | **Kilo Code** | `KILOCODE_API_KEY` in `~/.centurion/.env` (provider: `kilocode`) |
@@ -38,9 +39,11 @@ You need at least one way to connect to an LLM. Use `centurion model` to switch 
 | **Tencent TokenHub** | `TOKENHUB_API_KEY` in `~/.centurion/.env` (provider: `tencent-tokenhub`, aliases: `tencent`, `tokenhub`, `tencentmaas`) |
 | **OpenCode Zen** | `OPENCODE_ZEN_API_KEY` in `~/.centurion/.env` (provider: `opencode-zen`) |
 | **OpenCode Go** | `OPENCODE_GO_API_KEY` in `~/.centurion/.env` (provider: `opencode-go`) |
-| **DeepSeek** | `DEEPSEEK_API_KEY` in `~/.centurion/.env` (provider: `deepseek`) |
+| **OpenAI Codex** | `centurion model` (ChatGPT OAuth, uses Codex models) |
+| **GitHub Copilot** | `centurion model` (OAuth device code flow, `COPILOT_GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token`) |
+| **GitHub Copilot ACP** | `centurion model` (spawns local `copilot --acp --stdio`) |
+| **OpenRouter** (deprecated) | Legacy only — `OPENROUTER_API_KEY` if `model.provider: openrouter` is already set. New installs: use `centurion setup model --recommended` |
 | **Hugging Face** | `HF_TOKEN` in `~/.centurion/.env` (provider: `huggingface`, aliases: `hf`) |
-| **Google / Gemini** | `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) in `~/.centurion/.env` (provider: `gemini`) |
 | **Google Gemini (OAuth)** | `centurion model` → "Google Gemini (OAuth)" (provider: `google-gemini-cli`, free tier supported, browser PKCE login) |
 | **LM Studio** | `centurion model` → "LM Studio" (provider: `lmstudio`, optional `LM_API_KEY`) |
 | **Custom Endpoint** | `centurion model` → choose "Custom endpoint" (saved in `config.yaml`) |
@@ -1377,12 +1380,12 @@ model:
 
 | Use Case | Recommended |
 |----------|-------------|
-| **Just want it to work** | OpenRouter (default) or Centurion Portal |
+| **Just want it to work** | `centurion setup model --recommended` (DeepSeek + Grok + Claude/Gemini) |
 | **Local models, easy setup** | Ollama |
 | **Production GPU serving** | vLLM or SGLang |
 | **Mac / no GPU** | Ollama or llama.cpp |
-| **Multi-provider routing** | LiteLLM Proxy or OpenRouter |
-| **Cost optimization** | ClawRouter or OpenRouter with `sort: "price"` |
+| **Multi-provider routing** | LiteLLM Proxy or direct provider fallbacks |
+| **Cost optimization** | DeepSeek primary + Gemini Flash auxiliary |
 | **Maximum privacy** | Ollama, vLLM, or llama.cpp (fully local) |
 | **Enterprise / Azure** | Azure OpenAI with custom endpoint |
 | **Chinese AI models** | z.ai (GLM), Kimi/Moonshot (`kimi-coding` or `kimi-coding-cn`), MiniMax, Xiaomi MiMo, or Tencent TokenHub (first-class providers) |

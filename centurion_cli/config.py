@@ -1718,7 +1718,7 @@ DEFAULT_CONFIG = {
     # When false (default), Nous/Centurion Portal OAuth is hidden and users
     # configure bring-your-own-key providers via centurion setup / model.
     "billing": {
-        "enabled": True,
+        "enabled": False,
         "portal_url": "https://www.personal-centurion.com",
         "inference_url": "https://openrouter.ai/api/v1",
         "fleet_api_url": "https://www.personal-centurion.com/api/v1",

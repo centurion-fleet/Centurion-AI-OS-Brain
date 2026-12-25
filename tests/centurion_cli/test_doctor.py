@@ -515,8 +515,41 @@ def test_run_doctor_flags_missing_credentials_for_active_openrouter_provider(mon
         doctor_mod.run_doctor(Namespace(fix=False))
 
     out = buf.getvalue()
+    assert "OpenRouter is deprecated" in out
     assert "model.provider 'openrouter' is set but no API key is configured" in out
     assert "No credentials found for provider 'openrouter'." in out
+
+
+def test_run_doctor_warns_when_openrouter_api_key_set_without_explicit_provider(monkeypatch, tmp_path):
+    home = tmp_path / ".centurion"
+    home.mkdir(parents=True, exist_ok=True)
+    (home / "config.yaml").write_text(
+        "model:\n"
+        "  provider: deepseek\n"
+        "  default: deepseek-chat\n",
+        encoding="utf-8",
+    )
+    (home / ".env").write_text("OPENROUTER_API_KEY=sk-or-test\n", encoding="utf-8")
+
+    monkeypatch.setattr(doctor_mod, "CENTURION_HOME", home)
+    monkeypatch.setattr(doctor_mod, "PROJECT_ROOT", tmp_path / "project")
+    monkeypatch.setattr(doctor_mod, "_DHH", str(home))
+    (tmp_path / "project").mkdir(exist_ok=True)
+
+    fake_model_tools = types.SimpleNamespace(
+        check_tool_availability=lambda *a, **kw: ([], []),
+        TOOLSET_REQUIREMENTS={},
+    )
+    monkeypatch.setitem(sys.modules, "model_tools", fake_model_tools)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-ds-test")
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        doctor_mod.run_doctor(Namespace(fix=False))
+
+    out = buf.getvalue()
+    assert "OPENROUTER_API_KEY is set but OpenRouter is deprecated" in out
 
 
 @pytest.mark.parametrize(

@@ -20,7 +20,7 @@
 
 **Centurion AI OS** is the self-improving sovereign AI agent — it creates skills from experience, improves them during use, nudges itself to persist knowledge, searches its own past conversations, and builds a deepening model of who you are across sessions. Run it on your own hardware, a $5 VPS, or a GPU cluster. It's not tied to your laptop — talk to it from Telegram while it works on a cloud VM.
 
-Use any model you want — [OpenRouter](https://openrouter.ai) (200+ models), [NovitaAI](https://novita.ai), [NVIDIA NIM](https://build.nvidia.com), [Xiaomi MiMo](https://platform.xiaomimimo.com), [z.ai/GLM](https://z.ai), [Kimi/Moonshot](https://platform.moonshot.ai), [MiniMax](https://www.minimax.io), [Hugging Face](https://huggingface.co), OpenAI, LM Studio, or your own endpoint. Switch with `centurion model` — no code changes, no lock-in.
+Use any model you want — [DeepSeek](https://platform.deepseek.com), [xAI Grok](https://x.ai), [Anthropic Claude](https://anthropic.com), [Google Gemini](https://aistudio.google.com), [NovitaAI](https://novita.ai), [NVIDIA NIM](https://build.nvidia.com), LM Studio, or your own endpoint. Run `centurion setup model --recommended` for the guided setup, or switch anytime with `centurion model`.
 
 <table>
 <tr><td><b>A real terminal interface</b></td><td>Full TUI with multiline editing, slash-command autocomplete, conversation history, interrupt-and-redirect, and streaming tool output.</td></tr>
@@ -87,7 +87,7 @@ centurion doctor       # Diagnose any issues
 
 ## Centurion subscription (coming soon)
 
-Centurion AI OS works with your own API keys today — run `centurion setup` and pick OpenRouter, Anthropic, LM Studio, or another provider.
+Centurion AI OS works with your own API keys today — run `centurion setup model --recommended` (DeepSeek + Grok + Claude/Gemini) or `centurion model` to pick any provider.
 
 A unified **Centurion Portal** subscription at [portal.personal-centurion.com](https://portal.personal-centurion.com) (models + hosted tools under one plan) is in development. When it launches, enable it in config with `billing.enabled: true` and use `centurion setup --portal`.
 
@@ -140,7 +140,7 @@ What gets imported:
 - **Skills** — user-created skills → `~/.centurion/skills/openclaw-imports/`
 - **Command allowlist** — approval patterns
 - **Messaging settings** — platform configs, allowed users, working directory
-- **API keys** — allowlisted secrets (Telegram, OpenRouter, OpenAI, Anthropic, ElevenLabs)
+- **API keys** — allowlisted secrets (Telegram, DeepSeek, xAI, Anthropic, Gemini, OpenAI, ElevenLabs)
 - **TTS assets** — workspace audio files
 - **Workspace instructions** — AGENTS.md (with `--workspace-target`)
 

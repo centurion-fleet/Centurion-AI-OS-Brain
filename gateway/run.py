@@ -9201,7 +9201,7 @@ class GatewayRunner:
 
         lines = [
             f"◆ Model: `{model}`",
-            f"◆ Provider: {provider or 'openrouter'}",
+            f"◆ Provider: {provider or 'auto'}",
             f"◆ Context: {ctx_display} tokens ({ctx_source})",
         ]
 
@@ -10108,7 +10108,7 @@ class GatewayRunner:
 
         # Read current model/provider from config
         current_model = ""
-        current_provider = "openrouter"
+        current_provider = "auto"
         current_base_url = ""
         current_api_key = ""
         user_provs = None

@@ -12371,6 +12371,12 @@ class CenturionCLI:
             pass
 
         self.show_banner()
+        try:
+            from centurion_cli.openrouter_deprecation import maybe_warn_openrouter_deprecated
+
+            maybe_warn_openrouter_deprecated(self.config)
+        except Exception:
+            pass
         # Surface any active supply-chain security advisories right after the
         # welcome banner. Quiet/single-query paths call this themselves.
         self._show_security_advisories()

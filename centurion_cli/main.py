@@ -1666,9 +1666,6 @@ def cmd_chat(args):
         # If resolution fails, keep the original value — _init_agent will
         # report "Session not found" with the original input
 
-    except Exception:
-        pass
-
     # Centurion subscription validation — non-blocking, cached 24h
     try:
         from centurion_cli.cloud_client import check_subscription_on_startup
@@ -2150,6 +2147,18 @@ def select_provider_and_model(args=None):
     effective_provider = (
         config_provider or os.getenv("CENTURION_INFERENCE_PROVIDER") or "auto"
     )
+
+    # Stale Centurion Portal config when billing is not live yet — steer users
+    # to BYOK providers instead of showing a broken active provider.
+    from centurion_cli.billing import billing_unavailable_message, is_billing_enabled
+
+    if str(effective_provider or "").strip().lower() == "nous" and not is_billing_enabled(config):
+        print()
+        print_warning("Centurion Portal subscription is not available yet.")
+        print_info(billing_unavailable_message())
+        print_info("Choose a bring-your-own-key provider below.")
+        effective_provider = "auto"
+        config_provider = None
     compatible_custom_providers = get_compatible_custom_providers(config)
     def _named_custom_provider_map(cfg) -> dict[str, dict[str, str]]:
         from centurion_cli.config import read_raw_config
@@ -2306,6 +2315,8 @@ def select_provider_and_model(args=None):
         )
         if active_def is not None:
             active = active_def.id
+        elif str(effective_provider or "").strip().lower() == "nous":
+            active = ""
         else:
             warning = (
                 f"Unknown provider '{effective_provider}'. Check 'centurion model' for "
@@ -2384,9 +2395,7 @@ def select_provider_and_model(args=None):
         return
 
     # Step 2: Provider-specific setup + model selection
-    if selected_provider == "openrouter":
-        _model_flow_openrouter(config, current_model)
-    elif selected_provider == "ai-gateway":
+    if selected_provider == "ai-gateway":
         _model_flow_ai_gateway(config, current_model)
     elif selected_provider == "nous":
         _model_flow_nous(config, current_model, args=args)
@@ -2914,64 +2923,20 @@ def _prompt_provider_choice(choices, *, default=0):
 
 
 def _model_flow_openrouter(config, current_model=""):
-    """OpenRouter provider: ensure API key, then pick model."""
-    from centurion_constants import OPENROUTER_BASE_URL
-    from centurion_cli.auth import (
-        ProviderConfig,
-        _prompt_model_selection,
-        _save_model_choice,
-        deactivate_provider,
+    """Deprecated — OpenRouter is no longer offered for new setups."""
+    del config, current_model
+    from centurion_cli.cli_output import print_info, print_warning
+
+    print()
+    print_warning(
+        "OpenRouter is deprecated in Centurion and is no longer available "
+        "in the provider picker."
     )
-    from centurion_cli.config import get_env_value
-
-    # Route through _prompt_api_key so users can replace a stale/broken key
-    # in-flow (K/R/C) instead of having to edit ~/.centurion/.env by hand. The
-    # previous bypass-when-key-exists branch left no way to recover from a
-    # bad paste short of re-running `centurion setup` from scratch. OpenRouter
-    # isn't in PROVIDER_REGISTRY so we synthesize a minimal pconfig.
-    pconfig = ProviderConfig(
-        id="openrouter",
-        name="OpenRouter",
-        auth_type="api_key",
-        api_key_env_vars=("OPENROUTER_API_KEY",),
+    print_info(
+        "Run 'centurion setup model --recommended' for the guided DeepSeek + "
+        "Grok + Claude/Gemini setup, or 'centurion model' to pick another provider."
     )
-    existing_key = get_env_value("OPENROUTER_API_KEY") or ""
-    if not existing_key:
-        print("Get one at: https://openrouter.ai/keys")
-        print()
-    _resolved, abort = _prompt_api_key(pconfig, existing_key, provider_id="openrouter")
-    if abort:
-        return
-
-    from centurion_cli.models import model_ids, get_pricing_for_provider
-
-    openrouter_models = model_ids(force_refresh=True)
-
-    # Fetch live pricing (non-blocking — returns empty dict on failure)
-    pricing = get_pricing_for_provider("openrouter", force_refresh=True)
-
-    selected = _prompt_model_selection(
-        openrouter_models, current_model=current_model, pricing=pricing
-    )
-    if selected:
-        _save_model_choice(selected)
-
-        # Update config provider and deactivate any OAuth provider
-        from centurion_cli.config import load_config, save_config
-
-        cfg = load_config()
-        model = cfg.get("model")
-        if not isinstance(model, dict):
-            model = {"default": model} if model else {}
-            cfg["model"] = model
-        model["provider"] = "openrouter"
-        model["base_url"] = OPENROUTER_BASE_URL
-        model["api_mode"] = "chat_completions"
-        save_config(cfg)
-        deactivate_provider()
-        print(f"Default model set to: {selected} (via OpenRouter)")
-    else:
-        print("No change.")
+    print()
 
 
 def _model_flow_ai_gateway(config, current_model=""):
@@ -5676,7 +5641,7 @@ def _model_flow_api_key_provider(config, provider_id, current_model=""):
                 print()
                 print(
                     "   Alternatives with workable free usage: DeepSeek, "
-                    "OpenRouter (free models), Groq, Nous."
+                    "Groq, or a local model via LM Studio."
                 )
                 print()
                 print("Not saving Gemini as the default provider.")
@@ -11524,6 +11489,12 @@ def main():
         action="store_true",
         help="On existing installs: only prompt for items that are missing "
         "or unset, instead of running the full reconfigure wizard.",
+    )
+    setup_parser.add_argument(
+        "--recommended",
+        action="store_true",
+        help="Run the recommended DeepSeek + Grok + Claude/Gemini model setup "
+        "(with setup model, or at the model step of the full wizard)",
     )
     setup_parser.add_argument(
         "--portal",

@@ -102,6 +102,7 @@ centurion             # Start chatting!
 To reconfigure individual settings later, use the dedicated commands:
 
 ```bash
+centurion setup model --recommended   # Guided DeepSeek + Grok + Claude/Gemini setup
 centurion model          # Choose your LLM provider and model
 centurion tools          # Configure which tools are enabled
 centurion gateway setup  # Set up messaging platforms
@@ -109,14 +110,14 @@ centurion config set     # Set individual config values
 centurion setup          # Or run the full setup wizard to configure everything at once
 ```
 
-:::tip Fastest path: Centurion Portal
-One subscription covers 300+ models plus the [Tool Gateway](/user-guide/features/tool-gateway) (web search, image generation, TTS, cloud browser). Skip the per-tool key juggling:
+:::tip Recommended model setup
+New installs should use the guided provider ladder (DeepSeek primary, Grok secondary, Claude and Gemini fallbacks):
 
 ```bash
-centurion setup --portal
+centurion setup model --recommended
 ```
 
-That logs you in, sets Nous as your provider, and turns on the Tool Gateway in one command.
+Or choose **Recommended** during `centurion setup` quick install.
 :::
 
 ---
@@ -191,7 +192,7 @@ The same pattern works on Arch (the installer uses pacman with the same sudo-det
 | Problem | Solution |
 |---------|----------|
 | `centurion: command not found` | Reload your shell (`source ~/.bashrc`) or check PATH |
-| `API key not set` | Run `centurion model` to configure your provider, or `centurion config set OPENROUTER_API_KEY your_key` |
+| `API key not set` | Run `centurion setup model --recommended` or `centurion model` to configure your provider |
 | Missing config after update | Run `centurion config check` then `centurion config migrate` |
 
 For more diagnostics, run `centurion doctor` — it will tell you exactly what's missing and how to fix it.

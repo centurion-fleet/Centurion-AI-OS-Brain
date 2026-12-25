@@ -88,24 +88,25 @@ The single most important setup step. Use `centurion model` to walk through the 
 centurion model
 ```
 
-:::tip Easiest path: Centurion Portal
-One subscription covers 300+ models plus the [Tool Gateway](../user-guide/features/tool-gateway.md) (web search, image generation, TTS, cloud browser). On a fresh install:
+:::tip Recommended path for new installs
+Run the guided model setup — DeepSeek primary with Grok, Claude, and Gemini fallbacks:
 
 ```bash
-centurion setup --portal
+centurion setup model --recommended
 ```
 
-That logs you in, sets Nous as your provider, and turns on the Tool Gateway in one command.
+Or pick any provider manually with `centurion model`.
 :::
 
 Good defaults:
 
 | Provider | What it is | How to set up |
 |----------|-----------|---------------|
-| **Centurion Portal** | Subscription-based, zero-config | OAuth login via `centurion model` |
-| **OpenAI Codex** | ChatGPT OAuth, uses Codex models | Device code auth via `centurion model` |
+| **DeepSeek** (recommended primary) | Direct DeepSeek API access | `centurion setup model --recommended` or set `DEEPSEEK_API_KEY` |
+| **xAI Grok** (recommended secondary) | Grok via API key or OAuth | `centurion setup model --recommended` or `centurion model` |
 | **Anthropic** | Claude models directly — Max plan + extra usage credits (OAuth), or API key for pay-per-token | `centurion model` → OAuth login (requires Max + extra credits), or an Anthropic API key |
-| **OpenRouter** | Multi-provider routing across many models | Enter your API key |
+| **Google Gemini** | Gemini via Google AI Studio | Set `GOOGLE_API_KEY` / `GEMINI_API_KEY` or use `centurion model` |
+| **OpenAI Codex** | ChatGPT OAuth, uses Codex models | Device code auth via `centurion model` |
 | **Z.AI** | GLM / Zhipu-hosted models | Set `GLM_API_KEY` / `ZAI_API_KEY` |
 | **Kimi / Moonshot** | Moonshot-hosted coding and chat models | Set `KIMI_API_KEY` (or the Kimi-Coding-specific `KIMI_CODING_API_KEY`) |
 | **Kimi / Moonshot China** | China-region Moonshot endpoint | Set `KIMI_CN_API_KEY` |
@@ -120,7 +121,6 @@ Good defaults:
 | **Kilo Code** | KiloCode-hosted models | Set `KILOCODE_API_KEY` |
 | **OpenCode Zen** | Pay-as-you-go access to curated models | Set `OPENCODE_ZEN_API_KEY` |
 | **OpenCode Go** | $10/month subscription for open models | Set `OPENCODE_GO_API_KEY` |
-| **DeepSeek** | Direct DeepSeek API access | Set `DEEPSEEK_API_KEY` |
 | **NVIDIA NIM** | Nemotron models via build.nvidia.com or local NIM | Set `NVIDIA_API_KEY` (optional: `NVIDIA_BASE_URL`) |
 | **GitHub Copilot** | GitHub Copilot subscription (GPT-5.x, Claude, Gemini, etc.) | OAuth via `centurion model`, or `COPILOT_GITHUB_TOKEN` / `GH_TOKEN` |
 | **GitHub Copilot ACP** | Copilot ACP agent backend (spawns local `copilot` CLI) | `centurion model` (requires `copilot` CLI + `copilot login`) |
@@ -149,7 +149,7 @@ The easiest way to set values correctly is through the CLI:
 ```bash
 centurion config set model anthropic/claude-opus-4.6
 centurion config set terminal.backend docker
-centurion config set OPENROUTER_API_KEY sk-or-...
+centurion config set DEEPSEEK_API_KEY sk-...
 ```
 
 The right value goes to the right file automatically.

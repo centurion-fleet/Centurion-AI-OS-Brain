@@ -307,11 +307,21 @@ class TestResolveProvider:
         monkeypatch.setenv("HF_TOKEN", "hf_test_token")
         assert resolve_provider("auto") == "huggingface"
 
-    def test_openrouter_takes_priority_over_glm(self, monkeypatch):
-        """OpenRouter API key should win over GLM in auto-detection."""
+    def test_openrouter_key_does_not_auto_select_without_explicit_config(self, monkeypatch):
+        """OPENROUTER_API_KEY alone must not hijack auto-detection."""
+        monkeypatch.setenv("OPENROUTER_API_KEY", "or-key")
+        monkeypatch.setattr(
+            "agent.bedrock_adapter.has_aws_credentials",
+            lambda env=None: False,
+        )
+        with pytest.raises(AuthError, match="No inference provider configured"):
+            resolve_provider("auto")
+
+    def test_openrouter_key_does_not_win_over_other_provider_keys(self, monkeypatch):
+        """When other provider keys are set, OpenRouter must not take priority."""
         monkeypatch.setenv("OPENROUTER_API_KEY", "or-key")
         monkeypatch.setenv("GLM_API_KEY", "glm-key")
-        assert resolve_provider("auto") == "openrouter"
+        assert resolve_provider("auto") == "zai"
 
     def test_auto_does_not_select_copilot_from_github_token(self, monkeypatch):
         # AWS Bedrock auto-detection (via boto3's credential chain) runs at

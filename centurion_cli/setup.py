@@ -185,11 +185,11 @@ def print_noninteractive_setup_guidance(reason: str | None = None) -> None:
     print_info("The interactive wizard cannot be used here.")
     print()
     print_info("Configure Centurion using environment variables or config commands:")
-    print_info("  centurion config set model.provider custom")
-    print_info("  centurion config set model.base_url http://localhost:8080/v1")
-    print_info("  centurion config set model.default your-model-name")
+    print_info("  centurion config set model.provider deepseek")
+    print_info("  centurion config set model.default deepseek-chat")
+    print_info("  centurion setup model --recommended")
     print()
-    print_info("Or set OPENROUTER_API_KEY / OPENAI_API_KEY in your environment.")
+    print_info("Or set DEEPSEEK_API_KEY / GEMINI_API_KEY in your environment.")
     print_info("Run 'centurion setup' in an interactive terminal to use the full wizard.")
     print()
 
@@ -786,75 +786,38 @@ def _read_nearest_vercel_project(start: Path | None = None) -> dict[str, str]:
 
 
 def _setup_centurion_subscription_path(config: dict) -> bool:
-    """Three-path inference setup when billing is enabled. Returns True if configured."""
-    from centurion_cli.billing import is_billing_enabled
-
-    if not is_billing_enabled(config):
-        return False
-
-    from centurion_cli.cloud_client import (
-        apply_openrouter_key_to_config,
-        validate_subscription_key,
-    )
-
-    billing = config.get("billing") if isinstance(config.get("billing"), dict) else {}
-    portal_url = str(billing.get("portal_url") or "https://www.personal-centurion.com").rstrip("/")
-    subscribe_url = f"{portal_url}/subscribe"
-
-    print_header("Centurion Subscription")
-    print_info("Connect Centurion OS to your Centurion cloud subscription.")
-    print()
-
-    choices = [
-        f"Subscribe — open {subscribe_url}",
-        "I already have a Centurion API key — paste and validate",
-        "Use my own model provider (bring your own API key)",
-    ]
-    idx = prompt_choice("How would you like to connect?", choices, 0)
-
-    if idx == 0:
-        try:
-            import webbrowser
-
-            webbrowser.open(subscribe_url)
-            print_success(f"Opened {subscribe_url} in your browser.")
-        except Exception:
-            print_info(f"Open this URL in your browser: {subscribe_url}")
-        print_info("After subscribing, copy your API key from Account → API Keys.")
-        print()
-        pasted = prompt("  Paste your Centurion API key (sk-or-v1-…)", password=True).strip()
-        if not pasted:
-            print_info("No key entered — continuing with provider picker.")
-            return False
-        result = validate_subscription_key(pasted, config=config, use_cache=False)
-        if not result.valid:
-            print_error(f"  Key validation failed: {result.error or 'invalid'}")
-            return False
-        apply_openrouter_key_to_config(pasted, config)
-        from centurion_cli.config import save_config
-
-        save_config(config)
-        print_success(f"  Centurion subscription active ({result.plan or 'active'}).")
-        return True
-
-    if idx == 1:
-        pasted = prompt("  Paste your Centurion API key (sk-or-v1-…)", password=True).strip()
-        if not pasted:
-            print_info("No key entered — continuing with provider picker.")
-            return False
-        result = validate_subscription_key(pasted, config=config, use_cache=False)
-        if not result.valid:
-            print_error(f"  Key validation failed: {result.error or 'invalid'}")
-            print_info(f"  Subscribe at: {subscribe_url}")
-            return False
-        apply_openrouter_key_to_config(pasted, config)
-        from centurion_cli.config import save_config
-
-        save_config(config)
-        print_success(f"  API key validated ({result.plan or 'active'}).")
-        return True
-
+    """Disabled — Centurion subscription billing is not available yet."""
+    del config
     return False
+
+
+def _run_model_setup_choice(config: dict, *, quick: bool = False, args=None) -> None:
+    """Offer recommended, manual, or skip paths for model configuration."""
+    try:
+        mode_idx = prompt_choice(
+            "How would you like to set up your models?",
+            [
+                "Recommended — DeepSeek + Grok + Claude/Gemini fallbacks",
+                "Choose any provider manually",
+                "Skip — configure later",
+            ],
+            0,
+        )
+    except (KeyboardInterrupt, EOFError):
+        print()
+        print_info("Model setup skipped.")
+        return
+
+    if mode_idx == 0:
+        from centurion_cli.recommended_setup import run_recommended_model_setup
+        from centurion_cli.config import load_config
+
+        run_recommended_model_setup(config, args=args)
+        config.update(load_config())
+    elif mode_idx == 1:
+        setup_model_provider(config, quick=quick)
+    else:
+        print_info("Skipped model setup — run 'centurion setup model' later.")
 
 
 def setup_model_provider(config: dict, *, quick: bool = False):
@@ -874,14 +837,6 @@ def setup_model_provider(config: dict, *, quick: bool = False):
     print_info("Choose how to connect to your main chat model.")
     print_info(f"   Guide: {_DOCS_BASE}/integrations/providers")
     print()
-
-    if _setup_centurion_subscription_path(config):
-        from centurion_cli.config import load_config as _reload_config
-
-        _refreshed = _reload_config()
-        config.clear()
-        config.update(_refreshed)
-        return
 
     # Delegate to the shared centurion model flow — handles provider picker,
     # credential prompting, model selection, and config persistence.
@@ -911,7 +866,6 @@ def setup_model_provider(config: dict, *, quick: bool = False):
     _m = config.get("model")
     if isinstance(_m, dict):
         selected_provider = _m.get("provider")
-
     # ── Same-provider fallback & rotation setup (full setup only) ──
     if not quick and _supports_same_provider_pool_setup(selected_provider):
         try:
@@ -1029,17 +983,17 @@ def setup_model_provider(config: dict, *, quick: bool = False):
         print()
 
         _vision_choices = [
-            "OpenRouter — uses Gemini (free tier at openrouter.ai/keys)",
+            "Google AI Studio (Gemini) — multimodal vision API",
             "OpenAI-compatible endpoint — base URL, API key, and vision model",
             "Skip for now",
         ]
         _vision_idx = prompt_choice("Configure vision:", _vision_choices, 2)
 
-        if _vision_idx == 0:  # OpenRouter
-            _or_key = prompt("  OpenRouter API key", password=True).strip()
-            if _or_key:
-                save_env_value("OPENROUTER_API_KEY", _or_key)
-                print_success("OpenRouter key saved — vision will use Gemini")
+        if _vision_idx == 0:  # Gemini
+            _gem_key = prompt("  Google AI Studio API key (GEMINI_API_KEY)", password=True).strip()
+            if _gem_key:
+                save_env_value("GEMINI_API_KEY", _gem_key)
+                print_success("Gemini key saved — vision will use Gemini")
             else:
                 print_info("Skipped — vision won't be available")
         elif _vision_idx == 1:  # OpenAI-compatible endpoint
@@ -3338,7 +3292,14 @@ def run_setup_wizard(args):
                         Colors.MAGENTA,
                     )
                 )
-                func(config)
+                if key == "model" and bool(getattr(args, "recommended", False)):
+                    from centurion_cli.recommended_setup import run_recommended_model_setup
+
+                    run_recommended_model_setup(config, args=args)
+                elif key == "model":
+                    _run_model_setup_choice(config, args=args)
+                else:
+                    func(config)
                 save_config(config)
                 print()
                 print_success(f"{label} configuration complete!")
@@ -3353,7 +3314,7 @@ def run_setup_wizard(args):
 
     active_provider = get_active_provider()
     is_existing = (
-        bool(get_env_value("OPENROUTER_API_KEY"))
+        bool(get_env_value("DEEPSEEK_API_KEY"))
         or bool(get_env_value("OPENAI_BASE_URL"))
         or active_provider is not None
     )
@@ -3457,7 +3418,7 @@ def run_setup_wizard(args):
 
     # Section 1: Model & Provider
     if not (migration_ran and _skip_configured_section(config, "model", "Model & Provider")):
-        setup_model_provider(config)
+        _run_model_setup_choice(config, args=args)
 
     # Section 2: Terminal Backend
     if not (migration_ran and _skip_configured_section(config, "terminal", "Terminal Backend")):
@@ -3491,7 +3452,7 @@ def _run_first_time_quick_setup(config: dict, centurion_home, is_existing: bool)
     the user can customize later via ``centurion setup <section>``.
     """
     # Step 1: Model & Provider (essential — skips rotation/vision/TTS)
-    setup_model_provider(config, quick=True)
+    _run_model_setup_choice(config, quick=True)
 
     # Step 2: Terminal Backend — where commands run is a core decision
     setup_terminal_backend(config)
@@ -3517,7 +3478,13 @@ def _run_first_time_quick_setup(config: dict, centurion_home, is_existing: bool)
         save_config(config)
 
     print()
-    print_success("Setup complete! You're ready to go.")
+    from centurion_cli.main import _has_any_provider_configured
+
+    if _has_any_provider_configured():
+        print_success("Setup complete! You're ready to go.")
+    else:
+        print_warning("Setup finished, but no inference provider is configured yet.")
+        print_info("  Run: centurion model   (or: centurion setup model)")
     print()
     print_info("  Configure all settings:    centurion setup")
     if gateway_choice != 0:
